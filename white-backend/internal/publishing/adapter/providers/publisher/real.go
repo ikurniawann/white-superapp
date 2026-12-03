@@ -20,17 +20,19 @@ const (
 	DefaultPollMax      = 40
 )
 
-// Real is the Meta Graph v21.0 publisher. Instagram: container(s) then
-// media_publish; Facebook Page: /feed, /photos or /videos. TikTok is refused
-// until the Content Posting API is approved.
+// Real is the live publisher. Instagram and Facebook go through Meta Graph
+// v21.0 (Instagram: container(s) then media_publish; Facebook Page: /feed,
+// /photos or /videos). TikTok goes through the Content Posting API (see
+// tiktok.go).
 type Real struct {
 	Client       *meta.Client
 	PollInterval time.Duration
 	PollMax      int
+	TikTok       *TikTok
 }
 
 func NewReal() *Real {
-	return &Real{Client: meta.NewClient(ProviderName, 60*time.Second), PollInterval: DefaultPollInterval, PollMax: DefaultPollMax}
+	return &Real{Client: meta.NewClient(ProviderName, 60*time.Second), PollInterval: DefaultPollInterval, PollMax: DefaultPollMax, TikTok: NewTikTok()}
 }
 
 func (r *Real) Publish(ctx context.Context, in domain.PublishInput) (*domain.PublishResult, error) {
@@ -44,8 +46,10 @@ func (r *Real) Publish(ctx context.Context, in domain.PublishInput) (*domain.Pub
 		return r.facebookStory(ctx, in)
 	case in.Platform == domain.PlatformFacebook:
 		return r.facebook(ctx, in)
+	case in.Platform == domain.PlatformTikTok && r.TikTok != nil:
+		return r.TikTok.Publish(ctx, in)
 	}
-	return nil, apperr.FromProvider("tiktok", apperr.Permission, "Publikasi TikTok belum tersedia — menunggu persetujuan Content Posting API", nil)
+	return nil, apperr.FromProvider(TikTokProviderName, apperr.Unknown, "Platform ini belum didukung untuk publikasi.", nil)
 }
 
 type idResponse struct {

@@ -1,6 +1,7 @@
 // Package publisher sends posts to Instagram and Facebook pages through the
-// Meta Graph API, with a deterministic mock for demo mode. Both satisfy
-// domain.Publisher; Pick chooses per target.
+// Meta Graph API and to TikTok through the Content Posting API, with a
+// deterministic mock for demo mode. Both satisfy domain.Publisher; Pick
+// chooses per target.
 package publisher
 
 import (
@@ -47,10 +48,11 @@ func MockPermalink(platform domain.Platform, accountExternalID, externalID strin
 	return "https://www.tiktok.com/@" + accountExternalID + "/video/" + externalID
 }
 
-// Pick returns the real publisher only when the Meta app is configured AND
-// the account has a connection; otherwise the mock (scheduler.ts useReal).
-func Pick(real, mock domain.Publisher, metaConfigured, hasConnection bool) domain.Publisher {
-	if metaConfigured && hasConnection {
+// Pick returns the real publisher only when the platform's app (Meta, or
+// TikTok for TikTok targets) is configured AND the account has a
+// connection; otherwise the mock (scheduler.ts useReal).
+func Pick(real, mock domain.Publisher, appConfigured, hasConnection bool) domain.Publisher {
+	if appConfigured && hasConnection {
 		return real
 	}
 	return mock

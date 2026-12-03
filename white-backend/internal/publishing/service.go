@@ -85,13 +85,17 @@ func wire(d pkgapp.Deps) (*wiring, error) {
 		return nil, err
 	}
 	w.integrations = clients.NewIntegrations(integrationsConn, d.Logger)
+	real := publisher.NewReal()
+	// SELF_ONLY until the TikTok app passes audit; then e.g. PUBLIC_TO_EVERYONE.
+	// A level the creator does not allow falls back to the first allowed one.
+	real.TikTok.PreferredPrivacy = config.Env("TIKTOK_PRIVACY_LEVEL", publisher.PrivacySelfOnly)
 	w.deps = app.Deps{
 		Store:        postgres.NewStore(d.Pool),
 		Storage:      storage.NewLocal(config.Env("UPLOAD_DIR", ".uploads"), config.Env("APP_BASE_URL", "")),
 		Identity:     clients.NewIdentity(identityConn),
 		Integrations: w.integrations,
 		Analytics:    clients.NewAnalytics(analyticsConn),
-		Real:         publisher.NewReal(),
+		Real:         real,
 		Mock:         publisher.Mock{},
 		Events:       d.Events,
 		Clock:        clock.Real{},

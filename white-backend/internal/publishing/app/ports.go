@@ -96,10 +96,11 @@ type IdentityClient interface {
 	Notify(ctx context.Context, in NotifyInput) error
 }
 
-// IntegrationsClient answers whether the Meta app is configured and hands
-// out decrypted page tokens.
+// IntegrationsClient answers whether the Meta and TikTok apps are configured
+// and hands out decrypted page or creator tokens (refreshed when needed).
 type IntegrationsClient interface {
 	MetaConfigured(ctx context.Context) bool
+	TikTokConfigured(ctx context.Context) bool
 	AccessToken(ctx context.Context, connectionID string) (string, error)
 }
 

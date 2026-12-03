@@ -236,13 +236,19 @@ func (p *Publishing) PublishPost(ctx context.Context, postID string, opts Publis
 	return &PublishOutcome{Status: status, Published: published, Failed: failed, Errors: errs}, nil
 }
 
-// sendTarget picks the publisher per target: real only with Meta app
-// credentials AND a connection on the account; otherwise the mock.
+// sendTarget picks the publisher per target: real only with the platform's
+// app credentials (Meta, or TikTok for TikTok) AND a connection on the
+// account; otherwise the mock.
 func (p *Publishing) sendTarget(ctx context.Context, acc domain.SocialAccount, known bool, platform domain.Platform, post *domain.ContentPost, text string, media []domain.PublishMedia, link string, metaConfigured bool) (*domain.PublishResult, error) {
 	if !known {
 		return nil, apperr.New(apperr.NotFound, msgAccountMissing)
 	}
-	useReal := metaConfigured && acc.ConnectionID != nil && *acc.ConnectionID != ""
+	// TikTok targets need the TikTok posting app; the rest the Meta app.
+	appConfigured := metaConfigured
+	if platform == domain.PlatformTikTok {
+		appConfigured = p.Integrations.TikTokConfigured(ctx)
+	}
+	useReal := appConfigured && acc.ConnectionID != nil && *acc.ConnectionID != ""
 	publisher := p.Mock
 	token := ""
 	if useReal {

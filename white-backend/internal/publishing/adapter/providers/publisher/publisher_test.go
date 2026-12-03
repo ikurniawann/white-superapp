@@ -228,8 +228,10 @@ func TestErrorMappingAndTikTok(t *testing.T) {
 	if apperr.As(err).Code != apperr.Permission {
 		t.Fatal(err)
 	}
+	// TikTok is routed to the Content Posting publisher; no media fails
+	// before any call.
 	_, err = newReal(t, newStub()).Publish(context.Background(), domain.PublishInput{Platform: domain.PlatformTikTok})
-	if e := apperr.As(err); e.Code != apperr.Permission || e.Provider != "tiktok" {
+	if e := apperr.As(err); e.Code != apperr.Unknown || e.Provider != TikTokProviderName {
 		t.Fatal(err)
 	}
 }

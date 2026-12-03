@@ -31,15 +31,25 @@ func NewIntegrations(conn *grpc.ClientConn, logger *slog.Logger) *Integrations {
 // MetaConfigured is false when the lookup fails, which routes publishing
 // through the mock rather than a token error.
 func (c *Integrations) MetaConfigured(ctx context.Context) bool {
-	if v, ok := c.configured.get("META"); ok {
+	return c.appConfigured(ctx, integrationsv1.IntegrationKey_META)
+}
+
+// TikTokConfigured reports the TikTok posting app (TIKTOK_CLIENT_KEY and
+// TIKTOK_CLIENT_SECRET), with the same fallback to the mock on failure.
+func (c *Integrations) TikTokConfigured(ctx context.Context) bool {
+	return c.appConfigured(ctx, integrationsv1.IntegrationKey_TIKTOK)
+}
+
+func (c *Integrations) appConfigured(ctx context.Context, key integrationsv1.IntegrationKey) bool {
+	if v, ok := c.configured.get(key.String()); ok {
 		return v
 	}
-	res, err := c.settings.GetProviderCredentials(ctx, &integrationsv1.GetProviderCredentialsRequest{Key: integrationsv1.IntegrationKey_META})
+	res, err := c.settings.GetProviderCredentials(ctx, &integrationsv1.GetProviderCredentialsRequest{Key: key})
 	if err != nil {
-		c.logger.Warn("provider credentials lookup failed", "err", err)
+		c.logger.Warn("provider credentials lookup failed", "key", key.String(), "err", err)
 		return false
 	}
-	c.configured.put("META", res.Configured)
+	c.configured.put(key.String(), res.Configured)
 	return res.Configured
 }
 

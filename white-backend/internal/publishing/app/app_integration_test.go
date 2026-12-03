@@ -80,6 +80,7 @@ func (f *fakeIdentity) last(t *testing.T) app.NotifyInput {
 type fakeIntegrations struct{ configured bool }
 
 func (f fakeIntegrations) MetaConfigured(context.Context) bool                 { return f.configured }
+func (f fakeIntegrations) TikTokConfigured(context.Context) bool               { return f.configured }
 func (f fakeIntegrations) AccessToken(context.Context, string) (string, error) { return "", nil }
 
 type fakeAnalytics struct{ accounts []domain.SocialAccount }

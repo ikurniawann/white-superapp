@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "@/lib/db";
+import { LEAF_INSIGHT_WHERE } from "@/features/ads/leaf";
 import type { CampaignDraft } from "@/generated/prisma/client";
 import { costPerResult, roas } from "@/lib/metrics/ads";
 import {
@@ -193,8 +194,9 @@ export const getBuilderContext = cache(async (clientId: string) => {
 // ── forecast history ─────────────────────────────────────────
 
 /**
- * 90-day totals per platform + normalised objective for the forecast. Ad-level
- * rows only (no double counting), except Shopee which syncs campaign level.
+ * 90-day totals per platform + normalised objective for the forecast. Leaf rows
+ * only (LEAF_INSIGHT_WHERE), so Shopee and TikTok GMV Max campaign rows count
+ * without double counting Meta.
  */
 export const getForecastHistory = cache(async (clientId: string): Promise<HistoryRow[]> => {
   const since = new Date(Date.now() - FORECAST_WINDOW_DAYS * 86_400_000);
@@ -204,7 +206,7 @@ export const getForecastHistory = cache(async (clientId: string): Promise<Histor
       adAccount: { clientId },
       date: { gte: since },
       campaignId: { not: null },
-      OR: [{ adId: { not: null } }, { adAccount: { platform: "SHOPEE" } }],
+      AND: [LEAF_INSIGHT_WHERE],
     },
     _sum: { spend: true, results: true, purchaseValue: true },
   });
@@ -273,7 +275,7 @@ export const getDraftPerformance = cache(async (clientId: string, adCampaignId: 
   });
   if (!campaign) return null;
   const agg = await db.adDailyInsight.aggregate({
-    where: { campaignId: adCampaignId, ...(campaign.adAccount.platform === "SHOPEE" ? {} : { adId: { not: null } }) },
+    where: { campaignId: adCampaignId, AND: [LEAF_INSIGHT_WHERE] },
     _sum: { spend: true, results: true, purchaseValue: true, impressions: true, linkClicks: true },
     _min: { date: true },
   });

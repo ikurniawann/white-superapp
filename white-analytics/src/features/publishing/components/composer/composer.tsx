@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlatformIcon, platformLabel } from "@/features/social/components/platform-icon";
 import { savePost, submitForReview, type SavePostInput } from "@/features/publishing/actions";
-import { PLATFORMS, canTransition, defaultUtm, hasUtm, validatePost, type Platform, type PostRole, type Utm, type ValidationIssue } from "@/features/publishing/lib";
+import { PLATFORMS, canTransition, maxMediaFor, defaultUtm, hasUtm, validatePost, type Platform, type PostRole, type Utm, type ValidationIssue } from "@/features/publishing/lib";
 import type { BestTimeSlot, MediaRow, OwnAccount, PostDetail } from "@/features/publishing/queries";
 import { fromZoned, toZoned } from "@/features/publishing/time";
 import { p } from "@/features/publishing/strings";
@@ -206,6 +206,7 @@ export function Composer({ clientId, slug, timezone, today, accounts, library: i
             onChange={setMedia}
             alt={alt}
             onAlt={(id, v) => setAlt((a) => ({ ...a, [id]: v }))}
+            max={maxMediaFor(platforms)}
             disabled={disabled}
           />
           {fieldErrors("media")}

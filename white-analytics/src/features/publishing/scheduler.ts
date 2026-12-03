@@ -9,6 +9,7 @@ import { runInDemoMode } from "@/lib/demo-mode";
 import { buildUtmUrl, captionFor, isPlatform, MAX_PUBLISH_ATTEMPTS, parseUtm, resolvePostOutcome, type Platform } from "@/features/publishing/lib";
 import { p } from "@/features/publishing/strings";
 import { parseTikTokSettings } from "@/features/publishing/tiktok-options";
+import { decodePendingPublishId, externalIdAfterTikTokFailure } from "@/lib/providers/tiktok";
 import { t } from "@/i18n/id";
 
 export type PublishPostResult = {
@@ -104,6 +105,7 @@ async function publishPostInner(postId: string, opts: PublishPostOptions): Promi
     const useReal = realClient || (platformReady && linked);
     const publisher = useReal ? socialPublisher : mockPublisher;
     if (!useReal) simulated = true;
+    let publisherCalled = false;
     try {
       if (useReal && !platformReady) throw new Error(p.platformNotConfigured(platform));
       if (useReal && !linked) throw new Error(platform === "TIKTOK" ? p.accountNotLinkedTikTok : p.accountNotLinked);
@@ -117,7 +119,9 @@ async function publishPostInner(postId: string, opts: PublishPostOptions): Promi
         linkUrl: link ?? undefined,
         firstComment: platform === "INSTAGRAM" ? (post.firstComment ?? undefined) : undefined,
         tiktok: platform === "TIKTOK" ? tiktokSettings : undefined,
+        resumeId: platform === "TIKTOK" ? decodePendingPublishId(tg.externalId) : undefined,
       };
+      publisherCalled = true;
       const res = await publisher.publish(input);
       await db.postTarget.update({
         where: { id: tg.id },
@@ -126,9 +130,16 @@ async function publishPostInner(postId: string, opts: PublishPostOptions): Promi
       outcomes.push({ status: "PUBLISHED", attempts: tg.attempts + 1 });
     } catch (e) {
       const message = isProviderError(e) ? `${t.errors[e.code]} (${e.message})` : e instanceof Error ? e.message : t.errors.UNKNOWN;
+      // TikTok: keep a publish_id whose outcome is unknown so the retry polls it instead of posting twice.
+      const tiktokExternalId = platform === "TIKTOK" ? externalIdAfterTikTokFailure(publisherCalled, e) : undefined;
       await db.postTarget.update({
         where: { id: tg.id },
-        data: { status: "FAILED", error: message.slice(0, 500), attempts: tg.attempts + 1 },
+        data: {
+          status: "FAILED",
+          error: message.slice(0, 500),
+          attempts: tg.attempts + 1,
+          ...(tiktokExternalId !== undefined ? { externalId: tiktokExternalId } : {}),
+        },
       });
       outcomes.push({ status: "FAILED", attempts: tg.attempts + 1 });
       errors.push({ target: `${platform.toLowerCase()} @${tg.account.username}`, error: message });

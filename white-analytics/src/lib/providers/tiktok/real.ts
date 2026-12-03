@@ -8,7 +8,7 @@
  * in the TikTok developer portal, and an unaudited app can only post with
  * privacy SELF_ONLY.
  */
-import { ProviderError } from "@/lib/action-result";
+import { isProviderError, ProviderError } from "@/lib/action-result";
 import {
   TIKTOK_API_BASE,
   TIKTOK_PATHS,
@@ -17,6 +17,7 @@ import {
   TIKTOK_PROVIDER,
   buildPhotoInitPayload,
   buildVideoInitPayload,
+  encodePendingPublishId,
   interactionFlags,
   interpretPostStatus,
   mapTikTokError,
@@ -79,6 +80,43 @@ export async function queryCreatorInfo(token: string, deps: TikTokDeps = {}): Pr
   return normalizeCreatorInfo(raw);
 }
 
+/**
+ * Thrown when TikTok accepted init (it returned a publish_id) but the outcome
+ * is still unknown. The caller stores `publishId` and passes it back as
+ * `resumePublishId` on the next attempt.
+ */
+export class TikTokPendingPublishError extends ProviderError {
+  publishId: string;
+  constructor(publishId: string, cause: unknown) {
+    const base = isProviderError(cause)
+      ? cause
+      : new ProviderError(TIKTOK_PROVIDER, "UNKNOWN", cause instanceof Error ? cause.message : String(cause));
+    super(base.provider, base.code, base.message, { cause, requiresReconnect: base.requiresReconnect });
+    this.name = "TikTokPendingPublishError";
+    this.publishId = publishId;
+  }
+}
+
+export function pendingPublishIdOf(e: unknown): string | null {
+  return e instanceof TikTokPendingPublishError ? e.publishId : null;
+}
+
+/**
+ * PostTarget.externalId to store after a failed TikTok attempt. `undefined`
+ * leaves the column alone: the publisher never ran (token or link check
+ * failed), so a stored pending id must survive. Otherwise the pending
+ * publish_id from the error, or null so the next attempt posts again (error
+ * before init, or a final FAILED status).
+ */
+export function externalIdAfterTikTokFailure(
+  publisherCalled: boolean,
+  error: unknown,
+): string | null | undefined {
+  if (!publisherCalled) return undefined;
+  const pending = pendingPublishIdOf(error);
+  return pending ? encodePendingPublishId(pending) : null;
+}
+
 export type TikTokPublishInput = {
   accessToken: string;
   text: string;
@@ -86,12 +124,82 @@ export type TikTokPublishInput = {
   settings?: TikTokPostSettings | null;
   /** Level used when the composer chose none (TIKTOK_PRIVACY_LEVEL, default SELF_ONLY). */
   preferredPrivacy?: string | null;
+  /** publish_id from an earlier attempt whose outcome is unknown: poll it, never init again. */
+  resumePublishId?: string | null;
 };
+
+type PublishOutcome = { externalId: string; permalink: string | null };
+
+/** Marker so a final FAILED status escapes the pending wrapper. */
+class FinalPublishFailure {
+  error: ProviderError;
+  constructor(error: ProviderError) {
+    this.error = error;
+  }
+}
+
+/**
+ * Poll status/fetch for one publish_id. Every error except a final FAILED
+ * status is wrapped in TikTokPendingPublishError so the retry resumes here.
+ */
+async function waitForPublish(
+  token: string,
+  publishId: string,
+  permalinkFor: (postId: string) => string | null,
+  deps: TikTokDeps,
+): Promise<PublishOutcome> {
+  const sleep = deps.sleep ?? defaultSleep;
+  const pollMax = deps.pollMax ?? TIKTOK_POLL_MAX;
+  try {
+    for (let i = 0; i < pollMax; i++) {
+      const raw = await tiktokCall<TikTokPostStatusRaw>(
+        token,
+        TIKTOK_PATHS.statusFetch,
+        { publish_id: publishId },
+        deps,
+      );
+      const outcome = interpretPostStatus(raw);
+      if (outcome.state === "failed") {
+        throw outcome.resumable ? outcome.error : new FinalPublishFailure(outcome.error);
+      }
+      if (outcome.state === "done") {
+        // Non-public posts (SELF_ONLY) have no public post id: keep the publish id as the reference.
+        if (!outcome.postId) return { externalId: publishId, permalink: null };
+        return { externalId: outcome.postId, permalink: permalinkFor(outcome.postId) };
+      }
+      if (i < pollMax - 1) await sleep(deps.pollIntervalMs ?? TIKTOK_POLL_INTERVAL_MS);
+    }
+    throw new ProviderError(
+      TIKTOK_PROVIDER,
+      "NETWORK",
+      "TikTok masih memproses post. Percobaan berikutnya mengecek status post yang sama, bukan mengirim ulang.",
+    );
+  } catch (e) {
+    if (e instanceof FinalPublishFailure) throw e.error;
+    throw new TikTokPendingPublishError(publishId, e);
+  }
+}
 
 export async function publishTikTok(
   input: TikTokPublishInput,
   deps: TikTokDeps = {},
-): Promise<{ externalId: string; permalink: string | null }> {
+): Promise<PublishOutcome> {
+  if (input.resumePublishId) {
+    const publishId = input.resumePublishId;
+    // Only the permalink needs these; a failure here must not block the status check.
+    const username = await queryCreatorInfo(input.accessToken, deps).then(
+      (c) => c.username,
+      () => null,
+    );
+    let kind: "video" | "photo" = "video";
+    try {
+      kind = planTikTokMedia(input.media).kind;
+    } catch {
+      // keep "video"
+    }
+    return waitForPublish(input.accessToken, publishId, (id) => tiktokPermalink(username, kind, id), deps);
+  }
+
   const plan = planTikTokMedia(input.media);
   const creator = await queryCreatorInfo(input.accessToken, deps);
   const privacy = pickPrivacy(creator.privacyOptions, input.settings?.privacyLevel, input.preferredPrivacy);
@@ -132,31 +240,10 @@ export async function publishTikTok(
   const publishId = init.publish_id;
   if (!publishId)
     throw new ProviderError(TIKTOK_PROVIDER, "UNKNOWN", "TikTok tidak mengembalikan publish_id.");
-
-  const sleep = deps.sleep ?? defaultSleep;
-  const pollMax = deps.pollMax ?? TIKTOK_POLL_MAX;
-  for (let i = 0; i < pollMax; i++) {
-    const raw = await tiktokCall<TikTokPostStatusRaw>(
-      input.accessToken,
-      TIKTOK_PATHS.statusFetch,
-      { publish_id: publishId },
-      deps,
-    );
-    const outcome = interpretPostStatus(raw);
-    if (outcome.state === "failed") throw outcome.error;
-    if (outcome.state === "done") {
-      // Non-public posts (SELF_ONLY) have no public post id: keep the publish id as the reference.
-      if (!outcome.postId) return { externalId: publishId, permalink: null };
-      return {
-        externalId: outcome.postId,
-        permalink: tiktokPermalink(creator.username, plan.kind, outcome.postId),
-      };
-    }
-    if (i < pollMax - 1) await sleep(deps.pollIntervalMs ?? TIKTOK_POLL_INTERVAL_MS);
-  }
-  throw new ProviderError(
-    TIKTOK_PROVIDER,
-    "NETWORK",
-    "TikTok terlalu lama memproses post. Cek akun TikTok sebelum mencoba lagi agar tidak terbit dua kali.",
+  return waitForPublish(
+    input.accessToken,
+    publishId,
+    (id) => tiktokPermalink(creator.username, plan.kind, id),
+    deps,
   );
 }

@@ -285,9 +285,12 @@ export function truncateUtf16(s: string, max: number): string {
 // ── status ────────────────────────────────────────────────────
 
 export type TikTokStatusOutcome =
-  { state: "done"; postId: string | null } | { state: "pending" } | { state: "failed"; error: ProviderError };
+  | { state: "done"; postId: string | null }
+  | { state: "pending" }
+  /** `resumable`: the post may still exist on TikTok, so a retry must poll this publish_id, not init again. */
+  | { state: "failed"; error: ProviderError; resumable: boolean };
 
-/** One status/fetch answer → done / keep polling / failed. */
+/** One status/fetch answer → done / keep polling / failed. Only FAILED is final enough to post again. */
 export function interpretPostStatus(raw: TikTokPostStatusRaw | null | undefined): TikTokStatusOutcome {
   switch (raw?.status) {
     case "PUBLISH_COMPLETE": {
@@ -298,6 +301,7 @@ export function interpretPostStatus(raw: TikTokPostStatusRaw | null | undefined)
       return {
         state: "failed",
         error: new ProviderError(TIKTOK_PROVIDER, "UNKNOWN", failReasonMessage(raw.fail_reason)),
+        resumable: false,
       };
     case "SEND_TO_USER_INBOX":
       return {
@@ -307,10 +311,30 @@ export function interpretPostStatus(raw: TikTokPostStatusRaw | null | undefined)
           "UNKNOWN",
           "Post masuk ke inbox TikTok dan perlu diselesaikan di aplikasi TikTok.",
         ),
+        resumable: true,
       };
     default:
       return { state: "pending" }; // PROCESSING_UPLOAD, PROCESSING_DOWNLOAD, unknown
   }
+}
+
+// ── pending publish (retry resumes polling) ───────────────────
+
+/**
+ * PostTarget.externalId holds `tiktok-publish:<publish_id>` while a TikTok
+ * post was initialised but its outcome is unknown (poll timeout, network or
+ * token error after init). The next attempt polls that publish_id instead of
+ * calling init again, so a slow TikTok never ends up with two posts.
+ */
+export const TIKTOK_PENDING_PREFIX = "tiktok-publish:";
+
+export function encodePendingPublishId(publishId: string): string {
+  return `${TIKTOK_PENDING_PREFIX}${publishId}`;
+}
+
+export function decodePendingPublishId(externalId: string | null | undefined): string | null {
+  if (!externalId?.startsWith(TIKTOK_PENDING_PREFIX)) return null;
+  return externalId.slice(TIKTOK_PENDING_PREFIX.length) || null;
 }
 
 export function failReasonMessage(reason: string | null | undefined): string {

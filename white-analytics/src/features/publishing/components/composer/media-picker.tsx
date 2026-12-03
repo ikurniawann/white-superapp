@@ -112,6 +112,7 @@ export function MediaPicker({
   onChange,
   alt,
   onAlt,
+  max = 10,
   disabled,
 }: {
   clientId: string;
@@ -121,6 +122,8 @@ export function MediaPicker({
   onChange: (assets: MediaRow[]) => void;
   alt: Record<string, string>;
   onAlt: (id: string, v: string) => void;
+  /** Most items the post may carry for the chosen platforms. */
+  max?: number;
   disabled?: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
@@ -139,7 +142,7 @@ export function MediaPicker({
       .filter((id) => !selected.some((s) => s.id === id))
       .map((id) => byId.get(id))
       .filter((m): m is MediaRow => Boolean(m));
-    onChange([...kept, ...added].slice(0, 10));
+    onChange([...kept, ...added].slice(0, max));
     setOpen(false);
   };
   const move = (i: number, dir: -1 | 1) => {
@@ -226,7 +229,7 @@ export function MediaPicker({
           disabled={disabled}
           onUploaded={(assets) => {
             onLibraryAdd(assets);
-            onChange([...selected, ...assets].slice(0, 10));
+            onChange([...selected, ...assets].slice(0, max));
           }}
         />
         <span className="text-xs text-muted-foreground">{p.uploadHint}</span>

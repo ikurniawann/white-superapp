@@ -12,6 +12,7 @@ import {
   canReschedule,
   canTransition,
   isPlatform,
+  MAX_MEDIA_ANY,
   MIN_SCHEDULE_LEAD_MS,
   statusAfterEdit,
   validatePost,
@@ -83,7 +84,8 @@ const saveSchema = z.object({
   title: z.string().max(160).default(""),
   body: z.string().max(65_000).default(""),
   targets: z.array(z.object({ socialAccountId: z.string().min(1), bodyOverride: z.string().max(65_000).nullable().optional() })).max(20).default([]),
-  mediaIds: z.array(z.string().min(1)).max(10).default([]),
+  // Per-platform caps (IG/FB 10, TikTok photos 35) are enforced by validatePost below.
+  mediaIds: z.array(z.string().min(1)).max(MAX_MEDIA_ANY).default([]),
   mediaAlt: z.record(z.string(), z.string().max(500)).optional(),
   linkUrl: z.string().max(2000).nullable().optional(),
   utm: utmSchema.optional(),

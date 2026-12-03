@@ -26,6 +26,17 @@ export const PLATFORM_LIMITS: Record<Platform, PlatformLimit> = {
   TIKTOK: { caption: 2200, hashtags: null, media: { min: 1, max: 35 }, videoOnly: false },
 };
 
+/** Media cap for a post without targets yet (same as Instagram/Facebook). */
+export const MAX_MEDIA_DEFAULT = 10;
+/** Hard cap across platforms: a TikTok photo post takes up to 35 images. */
+export const MAX_MEDIA_ANY = Math.max(...PLATFORMS.map((pl) => PLATFORM_LIMITS[pl].media.max));
+
+/** How many media the composer may attach: the largest cap among the chosen platforms. */
+export function maxMediaFor(platforms: readonly Platform[]): number {
+  if (platforms.length === 0) return MAX_MEDIA_DEFAULT;
+  return Math.max(...platforms.map((pl) => PLATFORM_LIMITS[pl].media.max));
+}
+
 export const MIN_SCHEDULE_LEAD_MS = 5 * 60 * 1000;
 export const MAX_PUBLISH_ATTEMPTS = 3;
 
@@ -144,6 +155,10 @@ export function validatePost(input: PostDraftInput, opts: ValidateOptions = {}):
     }
   }
 
+  // Per-platform caps run below; without targets the default cap applies.
+  if (input.targets.length === 0 && input.media.length > MAX_MEDIA_DEFAULT) {
+    issues.push({ scope: "post", field: "media", message: V.tooManyMedia(MAX_MEDIA_DEFAULT) });
+  }
   if (full && input.targets.some((t) => t.platform === "TIKTOK") && !input.tiktok?.privacyLevel) {
     issues.push({ scope: "TIKTOK", field: "tiktok", message: V.tiktokPrivacy });
   }

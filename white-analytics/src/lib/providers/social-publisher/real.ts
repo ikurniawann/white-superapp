@@ -142,6 +142,7 @@ export const realPublisher: SocialPublisher = {
       media: input.media,
       settings: input.tiktok,
       preferredPrivacy: tiktokPrivacyPreference(),
+      resumePublishId: input.resumeId,
     });
   },
 };

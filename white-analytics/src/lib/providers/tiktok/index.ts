@@ -7,8 +7,20 @@ import { inDemoMode } from "@/lib/demo-mode";
 import { PRIVACY_SELF_ONLY } from "./request";
 
 export { mockCreatorInfo, MOCK_TIKTOK_CREATOR } from "./mock";
-export { publishTikTok, queryCreatorInfo } from "./real";
-export { PRIVACY_SELF_ONLY, TIKTOK_PRIVACY_LEVELS, TIKTOK_SCOPES } from "./request";
+export {
+  externalIdAfterTikTokFailure,
+  pendingPublishIdOf,
+  publishTikTok,
+  queryCreatorInfo,
+  TikTokPendingPublishError,
+} from "./real";
+export {
+  decodePendingPublishId,
+  encodePendingPublishId,
+  PRIVACY_SELF_ONLY,
+  TIKTOK_PRIVACY_LEVELS,
+  TIKTOK_SCOPES,
+} from "./request";
 export type * from "./types";
 
 export function isTikTokConfigured(env: Record<string, string | undefined> = process.env): boolean {

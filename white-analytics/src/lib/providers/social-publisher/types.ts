@@ -23,6 +23,8 @@ export type PublishInput = {
   firstComment?: string;
   /** TikTok: privacy and interaction settings chosen in the composer. */
   tiktok?: TikTokPostSettings | null;
+  /** TikTok: publish_id of an earlier attempt with an unknown outcome; poll it instead of posting again. */
+  resumeId?: string | null;
 };
 
 export type PublishResult = {

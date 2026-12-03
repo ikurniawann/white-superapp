@@ -27,9 +27,14 @@ ON CONFLICT (client_id, provider, account_id) DO UPDATE SET
 RETURNING *;
 
 -- name: UpdateAccessToken :exec
+-- A null refresh token keeps the stored one (Google rarely rotates it;
+-- TikTok returns a new one on every refresh).
 UPDATE integrations.connections
-SET access_token_enc = $2, expires_at = $3, updated_at = now()
-WHERE id = $1;
+SET access_token_enc = @access_token_enc,
+    refresh_token_enc = COALESCE(sqlc.narg(refresh_token_enc), refresh_token_enc),
+    expires_at = @expires_at,
+    updated_at = now()
+WHERE id = @id;
 
 -- name: DeleteConnection :execrows
 DELETE FROM integrations.connections WHERE id = $1;

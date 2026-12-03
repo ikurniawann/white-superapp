@@ -116,7 +116,9 @@ type ConnectionRepo interface {
 	// UpsertConnection inserts or updates on (client_id, provider, account_id).
 	// With keepRefreshToken, a nil refresh token leaves the stored one alone.
 	UpsertConnection(ctx context.Context, c Connection, keepRefreshToken bool) (*Connection, error)
-	UpdateAccessToken(ctx context.Context, id, accessTokenEnc string, expiresAt *time.Time) error
+	// UpdateAccessToken stores a refreshed token; a nil refresh token keeps
+	// the stored one.
+	UpdateAccessToken(ctx context.Context, id, accessTokenEnc string, refreshTokenEnc *string, expiresAt *time.Time) error
 	DeleteConnection(ctx context.Context, id string) (bool, error)
 	DeleteClientConnections(ctx context.Context, clientID string) (int64, error)
 }

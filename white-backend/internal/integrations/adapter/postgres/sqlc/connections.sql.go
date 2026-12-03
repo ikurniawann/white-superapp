@@ -129,18 +129,29 @@ func (q *Queries) ListConnections(ctx context.Context, clientID string) ([]Integ
 
 const updateAccessToken = `-- name: UpdateAccessToken :exec
 UPDATE integrations.connections
-SET access_token_enc = $2, expires_at = $3, updated_at = now()
-WHERE id = $1
+SET access_token_enc = $1,
+    refresh_token_enc = COALESCE($2, refresh_token_enc),
+    expires_at = $3,
+    updated_at = now()
+WHERE id = $4
 `
 
 type UpdateAccessTokenParams struct {
-	ID             string
-	AccessTokenEnc string
-	ExpiresAt      *time.Time
+	AccessTokenEnc  string
+	RefreshTokenEnc *string
+	ExpiresAt       *time.Time
+	ID              string
 }
 
+// A null refresh token keeps the stored one (Google rarely rotates it;
+// TikTok returns a new one on every refresh).
 func (q *Queries) UpdateAccessToken(ctx context.Context, arg UpdateAccessTokenParams) error {
-	_, err := q.db.Exec(ctx, updateAccessToken, arg.ID, arg.AccessTokenEnc, arg.ExpiresAt)
+	_, err := q.db.Exec(ctx, updateAccessToken,
+		arg.AccessTokenEnc,
+		arg.RefreshTokenEnc,
+		arg.ExpiresAt,
+		arg.ID,
+	)
 	return err
 }
 

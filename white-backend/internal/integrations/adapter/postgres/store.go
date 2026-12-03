@@ -94,8 +94,8 @@ func (s *Store) UpsertConnection(ctx context.Context, c domain.Connection, keepR
 	return toConnection(row), nil
 }
 
-func (s *Store) UpdateAccessToken(ctx context.Context, id, accessTokenEnc string, expiresAt *time.Time) error {
-	return s.q.UpdateAccessToken(ctx, sqlc.UpdateAccessTokenParams{ID: id, AccessTokenEnc: accessTokenEnc, ExpiresAt: expiresAt})
+func (s *Store) UpdateAccessToken(ctx context.Context, id, accessTokenEnc string, refreshTokenEnc *string, expiresAt *time.Time) error {
+	return s.q.UpdateAccessToken(ctx, sqlc.UpdateAccessTokenParams{ID: id, AccessTokenEnc: accessTokenEnc, RefreshTokenEnc: refreshTokenEnc, ExpiresAt: expiresAt})
 }
 
 func (s *Store) DeleteConnection(ctx context.Context, id string) (bool, error) {

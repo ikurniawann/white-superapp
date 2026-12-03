@@ -2,8 +2,10 @@ package app_test
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -13,6 +15,7 @@ import (
 	"github.com/syabanf/white-superapp/white-backend/internal/integrations/adapter/postgres"
 	"github.com/syabanf/white-superapp/white-backend/internal/integrations/adapter/providers/googleoauth"
 	"github.com/syabanf/white-superapp/white-backend/internal/integrations/adapter/providers/metaoauth"
+	"github.com/syabanf/white-superapp/white-backend/internal/integrations/adapter/providers/tiktokoauth"
 	"github.com/syabanf/white-superapp/white-backend/internal/integrations/adapter/providers/verify"
 	"github.com/syabanf/white-superapp/white-backend/internal/integrations/app"
 	"github.com/syabanf/white-superapp/white-backend/internal/integrations/domain"
@@ -98,6 +101,19 @@ func newFakeProvider(t *testing.T) *fakeProvider {
 				return
 			}
 			_, _ = w.Write([]byte(`{"access_token":"g-access-2","expires_in":3600}`))
+		case r.URL.Path == "/tiktok/token":
+			// TikTok rotates the refresh token on every refresh.
+			f.mu.Lock()
+			f.refreshes++
+			n, bad := f.refreshes, f.refreshError
+			f.mu.Unlock()
+			want := "t-refresh-" + strconv.Itoa(n-1)
+			if bad || r.Form.Get("grant_type") != "refresh_token" || r.Form.Get("client_key") != "ck" || r.Form.Get("refresh_token") != want {
+				w.WriteHeader(400)
+				_, _ = w.Write([]byte(`{"error":"invalid_grant","error_description":"Refresh token is invalid or expired.","log_id":"x"}`))
+				return
+			}
+			_, _ = fmt.Fprintf(w, `{"access_token":"t-access-%d","expires_in":86400,"open_id":"oid","refresh_token":"t-refresh-%d","refresh_expires_in":31536000,"scope":"video.publish","token_type":"Bearer"}`, n, n)
 		case r.URL.Path == "/google/userinfo":
 			_, _ = w.Write([]byte(`{"sub":"g-sub","email":"owner@acme.id"}`))
 		case r.URL.Path == "/meta/oauth/access_token" && q.Get("grant_type") == "fb_exchange_token":
@@ -143,6 +159,7 @@ func setup(t *testing.T) *fixture {
 		Store: f.store, Cipher: cipher, Creds: f.settings, Access: stubAccess{},
 		Google: &googleoauth.Client{HTTP: httpx.New(time.Second), TokenURL: f.provider.srv.URL + "/google/token", UserinfoURL: f.provider.srv.URL + "/google/userinfo"},
 		Meta:   &metaoauth.Client{HTTP: httpx.New(time.Second), GraphBase: f.provider.srv.URL + "/meta"},
+		TikTok: &tiktokoauth.Client{HTTP: httpx.New(time.Second), TokenURL: f.provider.srv.URL + "/tiktok/token"},
 		Bus:    f.bus, Clock: f.clock, StateSecret: "test-secret", AppBaseURL: "https://app.test",
 	})
 	return f
@@ -502,4 +519,41 @@ func stateParam(t *testing.T, rawURL string) string {
 	}
 	t.Fatalf("no state in %s", rawURL)
 	return ""
+}
+
+func TestIntegrationTikTokRefresh(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	access, _ := f.cipher.Encrypt("t-access-0")
+	refresh, _ := f.cipher.Encrypt("t-refresh-0")
+	exp := f.clock.T.Add(30 * time.Second)
+	c, err := f.store.UpsertConnection(ctx, domain.Connection{
+		ID: "conn_tt", ClientID: clientID, Provider: domain.ProviderTikTok, AccountID: "oid", DisplayName: "kopisenja",
+		AccessTokenEnc: access, RefreshTokenEnc: &refresh, ExpiresAt: &exp, Scopes: []string{"video.publish"},
+	}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// No TikTok app credentials: the token is not handed out.
+	_, err = f.conns.AccessToken(ctx, c.ID)
+	code(t, err, apperr.NotFound)
+
+	f.env["TIKTOK_CLIENT_KEY"], f.env["TIKTOK_CLIENT_SECRET"] = "ck", "cs"
+	tok, err := f.conns.AccessToken(ctx, c.ID)
+	if err != nil || tok.Token != "t-access-1" || tok.Provider != domain.ProviderTikTok {
+		t.Fatalf("%+v %v", tok, err)
+	}
+	stored, _ := f.store.GetConnection(ctx, c.ID)
+	if plain, _ := f.cipher.Decrypt(*stored.RefreshTokenEnc); plain != "t-refresh-1" || !stored.ExpiresAt.Equal(f.clock.T.Add(24*time.Hour)) {
+		t.Fatalf("rotated refresh token not stored: %q %v", plain, stored.ExpiresAt)
+	}
+	// The next refresh uses the rotated token.
+	f.clock.T = f.clock.T.Add(24 * time.Hour)
+	if tok, err = f.conns.AccessToken(ctx, c.ID); err != nil || tok.Token != "t-access-2" {
+		t.Fatalf("%+v %v", tok, err)
+	}
+	f.clock.T = f.clock.T.Add(24 * time.Hour)
+	f.provider.refreshError = true
+	_, err = f.conns.AccessToken(ctx, c.ID)
+	code(t, err, apperr.TokenExpired)
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/syabanf/white-superapp/white-backend/internal/integrations/adapter/postgres"
 	"github.com/syabanf/white-superapp/white-backend/internal/integrations/adapter/providers/googleoauth"
 	"github.com/syabanf/white-superapp/white-backend/internal/integrations/adapter/providers/metaoauth"
+	"github.com/syabanf/white-superapp/white-backend/internal/integrations/adapter/providers/tiktokoauth"
 	"github.com/syabanf/white-superapp/white-backend/internal/integrations/adapter/providers/verify"
 	"github.com/syabanf/white-superapp/white-backend/internal/integrations/app"
 	pkgapp "github.com/syabanf/white-superapp/white-backend/pkg/app"
@@ -71,6 +72,7 @@ func register(_ context.Context, d pkgapp.Deps, s *grpc.Server) error {
 		Access:      clients.NewAccess(idConn, clk),
 		Google:      googleoauth.New(),
 		Meta:        metaoauth.New(),
+		TikTok:      tiktokoauth.New(),
 		Bus:         d.Events,
 		Clock:       clk,
 		StateSecret: secret,

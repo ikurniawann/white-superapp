@@ -560,14 +560,15 @@ type ContentReminder struct {
 }
 
 type ContentReport struct {
-	ID        string
-	ClientID  string
-	Month     time.Time
-	Data      []byte
-	Summary   string
-	AiModel   string
-	CreatedBy *string
-	UpdatedBy *string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID            string
+	ClientID      string
+	Month         time.Time
+	Data          []byte
+	Summary       string
+	AiModel       string
+	CreatedBy     *string
+	UpdatedBy     *string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	SummaryEdited bool
 }

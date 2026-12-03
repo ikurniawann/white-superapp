@@ -5,6 +5,16 @@ import { useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Loader2, Sparkles } from "lucide-react";
 import { toast } from "@/lib/toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/dashboard/data-table";
@@ -13,6 +23,7 @@ import { generateReport } from "@/features/content/actions";
 import { c } from "@/features/content/strings";
 import type { ContentReport } from "@/features/content/types";
 import { formatDecimal, formatRelative } from "@/lib/format";
+import { t } from "@/i18n/id";
 
 export function GenerateReportForm({ slug, defaultMonth }: { slug: string; defaultMonth: string }) {
   const router = useRouter();
@@ -94,27 +105,55 @@ export function ReportsTable({ slug, reports }: { slug: string; reports: Content
   );
 }
 
-export function RegenerateButton({ slug, month }: { slug: string; month: string }) {
+/**
+ * Recomputes the month. When the summary was edited by hand it first asks
+ * whether to keep that text (numbers only) or replace it with a new AI
+ * summary (force).
+ */
+export function RegenerateButton({ slug, month, summaryEdited = false }: { slug: string; month: string; summaryEdited?: boolean }) {
   const router = useRouter();
   const [pending, start] = React.useTransition();
-  return (
-    <Button
-      variant="outline"
-      disabled={pending}
-      onClick={() =>
-        start(async () => {
-          const res = await generateReport({ slug, month });
-          if (!res.ok) {
-            toast.error(res.error);
-            return;
-          }
-          toast.success(c.reportGenerated);
-          router.push(`/clients/${slug}/content/reports/${res.data.id}`);
-          router.refresh();
-        })
+  const [asking, setAsking] = React.useState(false);
+  const regenerate = (force: boolean) =>
+    start(async () => {
+      const res = await generateReport({ slug, month, force });
+      setAsking(false);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
       }
-    >
-      {pending ? <Loader2 className="animate-spin" /> : <Sparkles />} {c.regenerate}
-    </Button>
+      toast.success(res.data.summaryKept ? c.summaryKept : c.reportGenerated);
+      router.push(`/clients/${slug}/content/reports/${res.data.id}`);
+      router.refresh();
+    });
+  return (
+    <>
+      <Button variant="outline" disabled={pending} onClick={() => (summaryEdited ? setAsking(true) : regenerate(false))}>
+        {pending ? <Loader2 className="animate-spin" /> : <Sparkles />} {c.regenerate}
+      </Button>
+      <AlertDialog open={asking} onOpenChange={(o) => !pending && setAsking(o)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{c.regenerateEditedTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{c.regenerateEditedDesc}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>{t.common.cancel}</AlertDialogCancel>
+            <Button variant="outline" disabled={pending} onClick={() => regenerate(false)}>
+              {c.regenerateKeepSummary}
+            </Button>
+            <AlertDialogAction
+              disabled={pending}
+              onClick={(e) => {
+                e.preventDefault();
+                regenerate(true);
+              }}
+            >
+              {pending ? <Loader2 className="animate-spin" /> : null} {c.regenerateReplaceSummary}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

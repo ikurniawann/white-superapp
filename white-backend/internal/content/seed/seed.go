@@ -667,7 +667,7 @@ func (c *clientSeed) report(ctx context.Context, month domain.Month, items []dom
 	if err != nil {
 		return err
 	}
-	_, err = c.Store.UpsertReport(ctx, domain.Report{ID: ids.New(), ClientID: c.client.ID, Month: month, Data: data, Summary: summary, AIModel: model, CreatedBy: c.lead()})
+	_, err = c.Store.UpsertReport(ctx, domain.Report{ID: ids.New(), ClientID: c.client.ID, Month: month, Data: data, Summary: summary, AIModel: model, CreatedBy: c.lead()}, false)
 	return err
 }
 

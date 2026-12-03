@@ -267,7 +267,30 @@ export async function deleteAsset(input: { slug: string; assetId: string }) {
 
 // ── reports ──────────────────────────────────────────────────
 
-export async function generateReport(input: { slug: string; month: string }) {
+/**
+ * Computes the month's report. A hand-edited summary is kept (only the
+ * numbers change) unless `force` is set; `summaryKept` tells the UI.
+ */
+export async function generateReport(input: { slug: string; month: string; force?: boolean }) {
   if (!isMonthKey(input.month)) return invalid("Pilih bulan yang valid.");
-  return run(input.slug, (c) => post<ContentReport>(`${c}/reports`, { month: input.month }).then((r) => ({ id: r.id })));
+  return run(input.slug, (c) =>
+    post<ContentReport>(`${c}/reports`, { month: input.month, force: input.force ?? false }).then((r) => ({
+      id: r.id,
+      summaryKept: r.summaryKept,
+    })),
+  );
+}
+
+const SUMMARY_MAX = 20000;
+
+/** Replaces the report summary with hand-written markdown. */
+export async function updateContentReportSummary(input: { slug: string; reportId: string; summary: string }) {
+  const summary = input.summary.trim();
+  if (!summary || summary.length > SUMMARY_MAX) return invalid("Ringkasan wajib diisi (maksimal 20.000 karakter).");
+  return run(input.slug, (c) =>
+    patch<ContentReport>(`${c}/reports/${id(input.reportId)}/summary`, { summary }).then((r) => ({
+      summary: r.summary,
+      summaryEdited: r.summaryEdited,
+    })),
+  );
 }

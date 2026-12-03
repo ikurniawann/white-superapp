@@ -318,6 +318,7 @@ func reportPB(r *domain.Report) *contentv1.ContentReport {
 		PerPlatform: breakdownsPB(d.PerPlatform), PerFormat: breakdownsPB(d.PerFormat), EngagementAvailable: d.EngagementAvailable,
 		TotalEngagements: d.TotalEngagements, TotalReach: d.TotalReach, Posts: postsPB(d.Posts), Top: postsPB(d.Top), Bottom: postsPB(d.Bottom),
 		Summary: r.Summary, AiModel: r.AIModel, CreatedBy: r.CreatedBy, CreatedAt: ts(r.CreatedAt), UpdatedAt: ts(r.UpdatedAt),
+		SummaryEdited: r.SummaryEdited, SummaryKept: r.SummaryKept, UpdatedBy: r.UpdatedBy,
 	}
 }
 

@@ -293,7 +293,12 @@ export type ContentReport = {
   bottom?: ReportPost[];
   summary: string;
   aiModel: string;
+  /** The summary was edited by hand; regenerating keeps it unless forced. */
+  summaryEdited: boolean;
+  /** Only on generate responses: the edited summary was kept. */
+  summaryKept: boolean;
   createdBy?: string;
+  updatedBy?: string;
   createdAt: string;
   updatedAt: string;
 };

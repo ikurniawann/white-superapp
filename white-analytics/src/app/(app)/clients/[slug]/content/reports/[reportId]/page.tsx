@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { Download, Sparkles } from "lucide-react";
+import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Section } from "@/components/dashboard/page-header";
 import { KpiGrid, KpiTile } from "@/components/dashboard/kpi-tile";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { MarkdownLite } from "@/features/reports/components/ai-insight-card";
 import { monthLabel, todayIn } from "@/features/publishing/time";
 import type { DashCtx } from "@/features/content/components/dashboard/shared";
 import { contentBoardHref } from "@/features/content/components/dashboard/links";
@@ -12,6 +11,7 @@ import { ContentDrillSheet } from "@/features/content/components/dashboard/drill
 import { bucketRange } from "@/features/erp/shared/drill/time";
 import { RegenerateButton } from "@/features/content/components/reports/report-list";
 import { ReportPostsTable } from "@/features/content/components/reports/report-parts";
+import { ReportSummary } from "@/features/content/components/reports/report-summary";
 import { ReportCharts } from "@/features/content/components/reports/report-charts";
 import { kpiDelta } from "@/features/content/dashboard";
 import { ContentOffline } from "@/features/content/components/offline";
@@ -74,7 +74,7 @@ async function ContentReportPageInner(props: PageProps<"/clients/[slug]/content/
         description={`${c.colUpdated} ${formatDateTime(r.updatedAt, client.timezone)}`}
         actions={
           <>
-            {canWrite ? <RegenerateButton slug={slug} month={r.month} /> : null}
+            {canWrite ? <RegenerateButton slug={slug} month={r.month} summaryEdited={r.summaryEdited} /> : null}
             <Button asChild>
               <a href={contentFiles.reportPdf(client.id, r.id)} target="_blank" rel="noreferrer">
                 <Download /> {c.pdf}
@@ -122,18 +122,7 @@ async function ContentReportPageInner(props: PageProps<"/clients/[slug]/content/
 
       <Section index="01" title={c.summary}>
         <div className={card}>
-          {r.summary ? (
-            <div className="prose prose-sm max-w-none text-sm text-foreground/90 dark:prose-invert [&_h2]:mt-3 [&_h2]:text-sm [&_h2]:font-semibold [&_ol]:pl-4 [&_ul]:pl-4">
-              <MarkdownLite text={r.summary} />
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">{c.none}</p>
-          )}
-          {r.aiModel ? (
-            <p className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
-              <Sparkles className="size-3" /> {r.aiModel === "mock" ? c.summaryMock : c.summaryModel(r.aiModel)}
-            </p>
-          ) : null}
+          <ReportSummary slug={slug} reportId={r.id} summary={r.summary} aiModel={r.aiModel} summaryEdited={r.summaryEdited} canWrite={canWrite} />
         </div>
       </Section>
 

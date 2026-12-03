@@ -834,6 +834,14 @@ service ReportService {
   rpc DownloadReportPdf(ReportRef) returns (FileBytes) {
     option (google.api.http) = {get: "/v1/content/clients/{client_id}/reports/{report_id}/pdf"};
   }
+  // Replaces the summary with hand-written markdown and marks it edited, so
+  // GenerateReport keeps it unless called with force. MANAGER or ADMIN.
+  rpc UpdateReportSummary(UpdateReportSummaryRequest) returns (ContentReport) {
+    option (google.api.http) = {
+      patch: "/v1/content/clients/{client_id}/reports/{report_id}/summary"
+      body: "*"
+    };
+  }
   // Content overview analytics for a window and its comparison window:
   // production, calendar, engagement, design and asset numbers. VIEWER
   // members may read.
@@ -846,6 +854,19 @@ message GenerateReportRequest {
   string client_id = 1;
   // YYYY-MM
   string month = 2;
+  // Overwrite a hand-edited summary with a new AI summary. Without it an
+  // edited summary is kept and only the numbers are recomputed.
+  bool force = 3;
+}
+
+message UpdateReportSummaryRequest {
+  string client_id = 1;
+  // The report to edit. When empty, month picks the report instead.
+  string report_id = 2;
+  // YYYY-MM, used only when report_id is empty.
+  string month = 3;
+  // Markdown, 1 to 20000 characters.
+  string summary = 4;
 }
 
 message ReportRef {
@@ -908,6 +929,12 @@ message ContentReport {
   optional string created_by = 25;
   google.protobuf.Timestamp created_at = 26;
   google.protobuf.Timestamp updated_at = 27;
+  // The summary was edited by hand.
+  bool summary_edited = 28;
+  // Set only on GenerateReport responses: the edited summary was kept and
+  // only the numbers were recomputed.
+  bool summary_kept = 29;
+  optional string updated_by = 30;
 }
 
 message ListReportsResponse {

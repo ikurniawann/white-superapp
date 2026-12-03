@@ -43,6 +43,7 @@ const (
 	msgAssetKind         = "Jenis aset tidak valid."
 	msgVersionNotFound   = "Versi aset tidak ditemukan."
 	msgReportNotFound    = "Laporan tidak ditemukan."
+	msgSummaryInvalid    = "Ringkasan wajib diisi (maksimal 20.000 karakter)."
 	msgTitleTooLong      = "Judul terlalu panjang (maksimal 160 karakter)."
 	msgCaptionTooLong    = "Caption terlalu panjang (maksimal 2.200 karakter)."
 	msgTooManyHashtags   = "Maksimal 30 hashtag."

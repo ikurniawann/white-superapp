@@ -2,11 +2,16 @@ package app
 
 import (
 	"context"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/syabanf/white-superapp/white-backend/internal/content/domain"
 	"github.com/syabanf/white-superapp/white-backend/pkg/apperr"
 	"github.com/syabanf/white-superapp/white-backend/pkg/ids"
 )
+
+// maxSummaryRunes bounds a hand-edited summary.
+const maxSummaryRunes = 20000
 
 // Reports builds the monthly content report per client.
 type Reports struct{ Deps }
@@ -25,8 +30,11 @@ func (r *Reports) engagement(ctx context.Context, clientID string, items []domai
 	return r.Deps.metrics(ctx, clientID, published)
 }
 
-// Generate computes the month and writes (or overwrites) its report.
-func (r *Reports) Generate(ctx context.Context, userID, clientID, month string) (*domain.Report, error) {
+// Generate computes the month and writes (or overwrites) its report. When
+// the stored summary was edited by hand and force is false, only the numbers
+// are recomputed: the edited summary stays and the result has SummaryKept
+// set. force writes a fresh AI summary and clears the edited flag.
+func (r *Reports) Generate(ctx context.Context, userID, clientID, month string, force bool) (*domain.Report, error) {
 	m, ok := domain.ParseMonth(month)
 	if !ok {
 		return nil, apperr.Field("month", msgMonthInvalid)
@@ -48,11 +56,49 @@ func (r *Reports) Generate(ctx context.Context, userID, clientID, month string) 
 		return nil, err
 	}
 	data := domain.ComputeReport(m, name, items, metrics, r.now())
-	summary, model, err := r.AI.SummarizeReport(ctx, data)
+	existing, err := r.Store.GetReportByMonth(ctx, clientID, m)
 	if err != nil {
 		return nil, err
 	}
-	return r.Store.UpsertReport(ctx, domain.Report{ID: ids.New(), ClientID: clientID, Month: m, Data: data, Summary: summary, AIModel: model, CreatedBy: &userID})
+	keep := existing != nil && existing.SummaryEdited && !force
+	var summary, model string
+	if keep {
+		summary, model = existing.Summary, existing.AIModel
+	} else if summary, model, err = r.AI.SummarizeReport(ctx, data); err != nil {
+		return nil, err
+	}
+	rep, err := r.Store.UpsertReport(ctx, domain.Report{ID: ids.New(), ClientID: clientID, Month: m, Data: data, Summary: summary, AIModel: model, CreatedBy: &userID}, force)
+	if err != nil {
+		return nil, err
+	}
+	// The store also keeps a summary edited after the read above.
+	rep.SummaryKept = rep.SummaryEdited
+	return rep, nil
+}
+
+// UpdateSummary replaces the report's summary with hand-written markdown
+// and marks it edited so regeneration keeps it. reportID wins over month;
+// one of them is required.
+func (r *Reports) UpdateSummary(ctx context.Context, userID, clientID, reportID, month, summary string) (*domain.Report, error) {
+	summary = strings.TrimSpace(summary)
+	if n := utf8.RuneCountInString(summary); n < 1 || n > maxSummaryRunes {
+		return nil, apperr.Field("summary", msgSummaryInvalid)
+	}
+	if _, err := r.manage(ctx, userID, clientID); err != nil {
+		return nil, err
+	}
+	if reportID == "" {
+		m, ok := domain.ParseMonth(month)
+		if !ok {
+			return nil, apperr.Field("month", msgMonthInvalid)
+		}
+		rep, err := ensureFound(r.Store.GetReportByMonth(ctx, clientID, m))(msgReportNotFound)
+		if err != nil {
+			return nil, err
+		}
+		reportID = rep.ID
+	}
+	return ensureFound(r.Store.UpdateReportSummary(ctx, clientID, reportID, summary, userID))(msgReportNotFound)
 }
 
 func (r *Reports) List(ctx context.Context, userID, clientID string) ([]domain.Report, error) {

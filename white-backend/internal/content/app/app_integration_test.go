@@ -414,14 +414,14 @@ func TestIntegrationItemWorkflowDesignScheduleAndReport(t *testing.T) {
 	// Report: engagement comes from analytics by external id.
 	f.analytics.posts = []app.SocialPost{{ExternalID: ext, Metrics: domain.PostMetrics{Likes: 120, Comments: 14, Shares: 6, Saves: 30, Reach: 4100}}}
 	f.clock.T = time.Date(2026, 12, 2, 3, 0, 0, 0, time.UTC)
-	rep := must(f.reports.Generate(ctx, leadID, clientID, "2026-11"))(t)
+	rep := must(f.reports.Generate(ctx, leadID, clientID, "2026-11", false))(t)
 	if rep.Data.Planned != 2 || rep.Data.Published != 1 || !rep.Data.EngagementAvailable || rep.Data.TotalEngagements != 170 || rep.Data.Top[0].ItemID != it.ID || rep.AIModel != "mock" {
 		t.Fatalf("%+v", rep.Data)
 	}
 	if rep.Data.RevisionsTotal != 1 || rep.Data.DeadlinesTotal == 0 || !strings.Contains(rep.Summary, "## Rekomendasi") {
 		t.Fatalf("%+v\n%s", rep.Data, rep.Summary)
 	}
-	again := must(f.reports.Generate(ctx, leadID, clientID, "2026-11"))(t)
+	again := must(f.reports.Generate(ctx, leadID, clientID, "2026-11", false))(t)
 	if again.ID != rep.ID {
 		t.Fatal("regenerating created a second report")
 	}
@@ -429,7 +429,7 @@ func TestIntegrationItemWorkflowDesignScheduleAndReport(t *testing.T) {
 	if !bytes.HasPrefix(pdfFile.Data, []byte("%PDF-")) || pdfFile.ContentType != "application/pdf" {
 		t.Fatal("pdf")
 	}
-	code(t, errOf(f.reports.Generate(ctx, viewerID, clientID, "2026-11")), apperr.Unauthorized)
+	code(t, errOf(f.reports.Generate(ctx, viewerID, clientID, "2026-11", false)), apperr.Unauthorized)
 
 	// Dashboard: viewers read it; engagement from analytics is kept as the
 	// item's snapshot and used when analytics has nothing.
@@ -449,6 +449,59 @@ func TestIntegrationItemWorkflowDesignScheduleAndReport(t *testing.T) {
 	}
 	code(t, errOf(f.dashboard.Get(ctx, viewerID, clientID, app.DashboardQuery{From: "2026-11-30", To: "2026-11-01"})), apperr.Validation)
 	code(t, errOf(f.dashboard.Get(ctx, "user_stranger", clientID, q)), apperr.Unauthorized)
+}
+
+func TestIntegrationReportSummaryEdit(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	plan := f.newPlan(t, "2026-11")
+	f.newItem(t, plan.Plan.ID, domain.FormatFeed)
+	f.clock.T = time.Date(2026, 12, 2, 3, 0, 0, 0, time.UTC)
+
+	rep := must(f.reports.Generate(ctx, leadID, clientID, "2026-11", false))(t)
+	if rep.SummaryEdited || rep.SummaryKept || rep.Summary == "" {
+		t.Fatalf("fresh report: %+v", rep)
+	}
+
+	// Validation and permission come before any write.
+	code(t, errOf(f.reports.UpdateSummary(ctx, leadID, clientID, rep.ID, "", "   ")), apperr.Validation)
+	code(t, errOf(f.reports.UpdateSummary(ctx, leadID, clientID, rep.ID, "", strings.Repeat("a", 20001))), apperr.Validation)
+	code(t, errOf(f.reports.UpdateSummary(ctx, viewerID, clientID, rep.ID, "", "Ringkasan")), apperr.Unauthorized)
+	code(t, errOf(f.reports.UpdateSummary(ctx, leadID, clientID, "missing", "", "Ringkasan")), apperr.NotFound)
+	code(t, errOf(f.reports.UpdateSummary(ctx, leadID, clientID, "", "2026-10", "Ringkasan")), apperr.NotFound)
+
+	// Editing sets the flag and the editor.
+	edited := "## Ringkasan\n\nBulan ini fokus ke promo kopi susu."
+	up := must(f.reports.UpdateSummary(ctx, copyID, clientID, rep.ID, "", "  "+edited+"\n"))(t)
+	if up.Summary != edited || !up.SummaryEdited || up.UpdatedBy == nil || *up.UpdatedBy != copyID || up.ID != rep.ID {
+		t.Fatalf("after edit: %+v", up)
+	}
+	// The month works as the key too.
+	up = must(f.reports.UpdateSummary(ctx, leadID, clientID, "", "2026-11", edited))(t)
+	if up.ID != rep.ID || *up.UpdatedBy != leadID {
+		t.Fatalf("by month: %+v", up)
+	}
+
+	// Regenerating without force keeps the edited text, recomputes the data.
+	f.newItem(t, plan.Plan.ID, domain.FormatStory)
+	kept := must(f.reports.Generate(ctx, leadID, clientID, "2026-11", false))(t)
+	if kept.Summary != edited || !kept.SummaryEdited || !kept.SummaryKept || kept.Data.Planned != 2 || kept.ID != rep.ID {
+		t.Fatalf("kept: planned=%d %+v", kept.Data.Planned, kept)
+	}
+	got := must(f.reports.Get(ctx, viewerID, clientID, rep.ID))(t)
+	if got.Summary != edited || !got.SummaryEdited || got.SummaryKept {
+		t.Fatalf("stored after keep: %+v", got)
+	}
+
+	// force writes a new AI summary and clears the flag.
+	forced := must(f.reports.Generate(ctx, leadID, clientID, "2026-11", true))(t)
+	if forced.Summary == edited || forced.SummaryEdited || forced.SummaryKept || forced.AIModel != "mock" || !strings.Contains(forced.Summary, "## Rekomendasi") {
+		t.Fatalf("forced: %+v", forced)
+	}
+	again := must(f.reports.Generate(ctx, leadID, clientID, "2026-11", false))(t)
+	if again.SummaryKept || again.SummaryEdited {
+		t.Fatalf("not edited any more: %+v", again)
+	}
 }
 
 func TestIntegrationScheduleFailsWithoutAccountAndSyncMarksFailed(t *testing.T) {

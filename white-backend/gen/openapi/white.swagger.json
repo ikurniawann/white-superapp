@@ -4986,6 +4986,46 @@
         ]
       }
     },
+    "/v1/content/clients/{clientId}/reports/{reportId}/summary": {
+      "patch": {
+        "summary": "Replaces the summary with hand-written markdown and marks it edited, so\nGenerateReport keeps it unless called with force. MANAGER or ADMIN.",
+        "operationId": "ReportService_UpdateReportSummary",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ContentReport"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "reportId",
+            "description": "The report to edit. When empty, month picks the report instead.",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ReportServiceUpdateReportSummaryBody"
+            }
+          }
+        ],
+        "tags": [
+          "ReportService"
+        ]
+      }
+    },
     "/v1/content/dashboard/clients/{clientId}": {
       "get": {
         "summary": "Content overview analytics for a window and its comparison window:\nproduction, calendar, engagement, design and asset numbers. VIEWER\nmembers may read.",
@@ -25819,6 +25859,10 @@
         "month": {
           "type": "string",
           "title": "YYYY-MM"
+        },
+        "force": {
+          "type": "boolean",
+          "description": "Overwrite a hand-edited summary with a new AI summary. Without it an\nedited summary is kept and only the numbers are recomputed."
         }
       }
     },
@@ -25831,6 +25875,19 @@
             "type": "object",
             "$ref": "#/definitions/v1BudgetEntry"
           }
+        }
+      }
+    },
+    "ReportServiceUpdateReportSummaryBody": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "description": "YYYY-MM, used only when report_id is empty."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Markdown, 1 to 20000 characters."
         }
       }
     },
@@ -30688,6 +30745,17 @@
         "updatedAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "summaryEdited": {
+          "type": "boolean",
+          "description": "The summary was edited by hand."
+        },
+        "summaryKept": {
+          "type": "boolean",
+          "description": "Set only on GenerateReport responses: the edited summary was kept and\nonly the numbers were recomputed."
+        },
+        "updatedBy": {
+          "type": "string"
         }
       }
     },

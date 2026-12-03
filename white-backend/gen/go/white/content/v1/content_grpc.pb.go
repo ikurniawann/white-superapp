@@ -1800,11 +1800,12 @@ var AssetService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	ReportService_ListReports_FullMethodName       = "/white.content.v1.ReportService/ListReports"
-	ReportService_GenerateReport_FullMethodName    = "/white.content.v1.ReportService/GenerateReport"
-	ReportService_GetReport_FullMethodName         = "/white.content.v1.ReportService/GetReport"
-	ReportService_DownloadReportPdf_FullMethodName = "/white.content.v1.ReportService/DownloadReportPdf"
-	ReportService_GetDashboard_FullMethodName      = "/white.content.v1.ReportService/GetDashboard"
+	ReportService_ListReports_FullMethodName         = "/white.content.v1.ReportService/ListReports"
+	ReportService_GenerateReport_FullMethodName      = "/white.content.v1.ReportService/GenerateReport"
+	ReportService_GetReport_FullMethodName           = "/white.content.v1.ReportService/GetReport"
+	ReportService_DownloadReportPdf_FullMethodName   = "/white.content.v1.ReportService/DownloadReportPdf"
+	ReportService_UpdateReportSummary_FullMethodName = "/white.content.v1.ReportService/UpdateReportSummary"
+	ReportService_GetDashboard_FullMethodName        = "/white.content.v1.ReportService/GetDashboard"
 )
 
 // ReportServiceClient is the client API for ReportService service.
@@ -1818,6 +1819,9 @@ type ReportServiceClient interface {
 	GenerateReport(ctx context.Context, in *GenerateReportRequest, opts ...grpc.CallOption) (*ContentReport, error)
 	GetReport(ctx context.Context, in *ReportRef, opts ...grpc.CallOption) (*ContentReport, error)
 	DownloadReportPdf(ctx context.Context, in *ReportRef, opts ...grpc.CallOption) (*FileBytes, error)
+	// Replaces the summary with hand-written markdown and marks it edited, so
+	// GenerateReport keeps it unless called with force. MANAGER or ADMIN.
+	UpdateReportSummary(ctx context.Context, in *UpdateReportSummaryRequest, opts ...grpc.CallOption) (*ContentReport, error)
 	// Content overview analytics for a window and its comparison window:
 	// production, calendar, engagement, design and asset numbers. VIEWER
 	// members may read.
@@ -1872,6 +1876,16 @@ func (c *reportServiceClient) DownloadReportPdf(ctx context.Context, in *ReportR
 	return out, nil
 }
 
+func (c *reportServiceClient) UpdateReportSummary(ctx context.Context, in *UpdateReportSummaryRequest, opts ...grpc.CallOption) (*ContentReport, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ContentReport)
+	err := c.cc.Invoke(ctx, ReportService_UpdateReportSummary_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *reportServiceClient) GetDashboard(ctx context.Context, in *DashboardRequest, opts ...grpc.CallOption) (*ContentDashboard, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ContentDashboard)
@@ -1893,6 +1907,9 @@ type ReportServiceServer interface {
 	GenerateReport(context.Context, *GenerateReportRequest) (*ContentReport, error)
 	GetReport(context.Context, *ReportRef) (*ContentReport, error)
 	DownloadReportPdf(context.Context, *ReportRef) (*FileBytes, error)
+	// Replaces the summary with hand-written markdown and marks it edited, so
+	// GenerateReport keeps it unless called with force. MANAGER or ADMIN.
+	UpdateReportSummary(context.Context, *UpdateReportSummaryRequest) (*ContentReport, error)
 	// Content overview analytics for a window and its comparison window:
 	// production, calendar, engagement, design and asset numbers. VIEWER
 	// members may read.
@@ -1918,6 +1935,9 @@ func (UnimplementedReportServiceServer) GetReport(context.Context, *ReportRef) (
 }
 func (UnimplementedReportServiceServer) DownloadReportPdf(context.Context, *ReportRef) (*FileBytes, error) {
 	return nil, status.Error(codes.Unimplemented, "method DownloadReportPdf not implemented")
+}
+func (UnimplementedReportServiceServer) UpdateReportSummary(context.Context, *UpdateReportSummaryRequest) (*ContentReport, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateReportSummary not implemented")
 }
 func (UnimplementedReportServiceServer) GetDashboard(context.Context, *DashboardRequest) (*ContentDashboard, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDashboard not implemented")
@@ -2015,6 +2035,24 @@ func _ReportService_DownloadReportPdf_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ReportService_UpdateReportSummary_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateReportSummaryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReportServiceServer).UpdateReportSummary(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReportService_UpdateReportSummary_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReportServiceServer).UpdateReportSummary(ctx, req.(*UpdateReportSummaryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _ReportService_GetDashboard_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DashboardRequest)
 	if err := dec(in); err != nil {
@@ -2055,6 +2093,10 @@ var ReportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DownloadReportPdf",
 			Handler:    _ReportService_DownloadReportPdf_Handler,
+		},
+		{
+			MethodName: "UpdateReportSummary",
+			Handler:    _ReportService_UpdateReportSummary_Handler,
 		},
 		{
 			MethodName: "GetDashboard",

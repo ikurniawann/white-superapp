@@ -434,20 +434,30 @@ func (s *Store) ListAssetVersions(ctx context.Context, assetID string) ([]domain
 func toReport(r sqlc.ContentReport) domain.Report {
 	var data domain.ReportData
 	_ = json.Unmarshal(r.Data, &data)
-	return domain.Report{ID: r.ID, ClientID: r.ClientID, Month: domain.MonthOf(r.Month), Data: data, Summary: r.Summary, AIModel: r.AiModel, CreatedBy: r.CreatedBy, UpdatedBy: r.UpdatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
+	return domain.Report{ID: r.ID, ClientID: r.ClientID, Month: domain.MonthOf(r.Month), Data: data, Summary: r.Summary, AIModel: r.AiModel, SummaryEdited: r.SummaryEdited, CreatedBy: r.CreatedBy, UpdatedBy: r.UpdatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 }
 
-func (s *Store) UpsertReport(ctx context.Context, r domain.Report) (*domain.Report, error) {
+func (s *Store) UpsertReport(ctx context.Context, r domain.Report, force bool) (*domain.Report, error) {
 	data, err := json.Marshal(r.Data)
 	if err != nil {
 		return nil, err
 	}
-	row, err := s.q.UpsertReport(ctx, sqlc.UpsertReportParams{ID: r.ID, ClientID: r.ClientID, Month: r.Month.Time, Data: data, Summary: r.Summary, AiModel: r.AIModel, CreatedBy: r.CreatedBy})
+	row, err := s.q.UpsertReport(ctx, sqlc.UpsertReportParams{ID: r.ID, ClientID: r.ClientID, Month: r.Month.Time, Data: data, Summary: r.Summary, AiModel: r.AIModel, CreatedBy: r.CreatedBy, Force: force})
 	return one(row, err, toReport)
 }
 
 func (s *Store) GetReport(ctx context.Context, clientID, id string) (*domain.Report, error) {
 	r, err := s.q.GetReport(ctx, sqlc.GetReportParams{ID: id, ClientID: clientID})
+	return one(r, err, toReport)
+}
+
+func (s *Store) GetReportByMonth(ctx context.Context, clientID string, month domain.Month) (*domain.Report, error) {
+	r, err := s.q.GetReportByMonth(ctx, sqlc.GetReportByMonthParams{ClientID: clientID, Month: month.Time})
+	return one(r, err, toReport)
+}
+
+func (s *Store) UpdateReportSummary(ctx context.Context, clientID, id, summary, userID string) (*domain.Report, error) {
+	r, err := s.q.UpdateReportSummary(ctx, sqlc.UpdateReportSummaryParams{Summary: summary, UpdatedBy: &userID, ID: id, ClientID: clientID})
 	return one(r, err, toReport)
 }
 

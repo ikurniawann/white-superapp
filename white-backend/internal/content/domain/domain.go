@@ -331,16 +331,21 @@ type ItemFilter struct {
 }
 
 type Report struct {
-	ID        string
-	ClientID  string
-	Month     Month
-	Data      ReportData
-	Summary   string
-	AIModel   string
-	CreatedBy *string
-	UpdatedBy *string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID       string
+	ClientID string
+	Month    Month
+	Data     ReportData
+	Summary  string
+	AIModel  string
+	// SummaryEdited is set once someone edits the summary by hand.
+	SummaryEdited bool
+	// SummaryKept is not stored: Generate sets it when it kept an edited
+	// summary instead of writing a new one.
+	SummaryKept bool
+	CreatedBy   *string
+	UpdatedBy   *string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 // Reminder is one deadline notification candidate.
@@ -431,8 +436,11 @@ type AssetRepo interface {
 }
 
 type ReportRepo interface {
-	UpsertReport(ctx context.Context, r Report) (*Report, error)
+	// UpsertReport keeps an edited summary unless force is set.
+	UpsertReport(ctx context.Context, r Report, force bool) (*Report, error)
 	GetReport(ctx context.Context, clientID, id string) (*Report, error)
+	GetReportByMonth(ctx context.Context, clientID string, month Month) (*Report, error)
+	UpdateReportSummary(ctx context.Context, clientID, id, summary, userID string) (*Report, error)
 	ListReports(ctx context.Context, clientID string) ([]Report, error)
 }
 

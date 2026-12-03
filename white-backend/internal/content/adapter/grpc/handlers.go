@@ -519,7 +519,7 @@ func (s *reportServer) GenerateReport(ctx context.Context, req *contentv1.Genera
 	if err != nil {
 		return nil, err
 	}
-	r, err := s.svc.Reports.Generate(ctx, uid, req.ClientId, req.Month)
+	r, err := s.svc.Reports.Generate(ctx, uid, req.ClientId, req.Month, req.Force)
 	if err != nil {
 		return nil, err
 	}
@@ -548,4 +548,16 @@ func (s *reportServer) DownloadReportPdf(ctx context.Context, req *contentv1.Rep
 		return nil, err
 	}
 	return fileBytesPB(f), nil
+}
+
+func (s *reportServer) UpdateReportSummary(ctx context.Context, req *contentv1.UpdateReportSummaryRequest) (*contentv1.ContentReport, error) {
+	uid, err := caller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	r, err := s.svc.Reports.UpdateSummary(ctx, uid, req.ClientId, req.ReportId, req.Month, req.Summary)
+	if err != nil {
+		return nil, err
+	}
+	return reportPB(r), nil
 }

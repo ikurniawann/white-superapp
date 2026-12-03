@@ -11,7 +11,7 @@ import (
 )
 
 const getReport = `-- name: GetReport :one
-SELECT id, client_id, month, data, summary, ai_model, created_by, updated_by, created_at, updated_at FROM content.reports WHERE id = $1 AND client_id = $2
+SELECT id, client_id, month, data, summary, ai_model, created_by, updated_by, created_at, updated_at, summary_edited FROM content.reports WHERE id = $1 AND client_id = $2
 `
 
 type GetReportParams struct {
@@ -33,12 +33,41 @@ func (q *Queries) GetReport(ctx context.Context, arg GetReportParams) (ContentRe
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SummaryEdited,
+	)
+	return i, err
+}
+
+const getReportByMonth = `-- name: GetReportByMonth :one
+SELECT id, client_id, month, data, summary, ai_model, created_by, updated_by, created_at, updated_at, summary_edited FROM content.reports WHERE client_id = $1 AND month = $2
+`
+
+type GetReportByMonthParams struct {
+	ClientID string
+	Month    time.Time
+}
+
+func (q *Queries) GetReportByMonth(ctx context.Context, arg GetReportByMonthParams) (ContentReport, error) {
+	row := q.db.QueryRow(ctx, getReportByMonth, arg.ClientID, arg.Month)
+	var i ContentReport
+	err := row.Scan(
+		&i.ID,
+		&i.ClientID,
+		&i.Month,
+		&i.Data,
+		&i.Summary,
+		&i.AiModel,
+		&i.CreatedBy,
+		&i.UpdatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.SummaryEdited,
 	)
 	return i, err
 }
 
 const listReports = `-- name: ListReports :many
-SELECT id, client_id, month, data, summary, ai_model, created_by, updated_by, created_at, updated_at FROM content.reports WHERE client_id = $1 ORDER BY month DESC
+SELECT id, client_id, month, data, summary, ai_model, created_by, updated_by, created_at, updated_at, summary_edited FROM content.reports WHERE client_id = $1 ORDER BY month DESC
 `
 
 func (q *Queries) ListReports(ctx context.Context, clientID string) ([]ContentReport, error) {
@@ -61,6 +90,7 @@ func (q *Queries) ListReports(ctx context.Context, clientID string) ([]ContentRe
 			&i.UpdatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.SummaryEdited,
 		); err != nil {
 			return nil, err
 		}
@@ -72,37 +102,26 @@ func (q *Queries) ListReports(ctx context.Context, clientID string) ([]ContentRe
 	return items, nil
 }
 
-const upsertReport = `-- name: UpsertReport :one
-INSERT INTO content.reports (id, client_id, month, data, summary, ai_model, created_by, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
-ON CONFLICT (client_id, month) DO UPDATE SET
-    data = EXCLUDED.data,
-    summary = EXCLUDED.summary,
-    ai_model = EXCLUDED.ai_model,
-    updated_by = EXCLUDED.updated_by,
-    updated_at = now()
-RETURNING id, client_id, month, data, summary, ai_model, created_by, updated_by, created_at, updated_at
+const updateReportSummary = `-- name: UpdateReportSummary :one
+UPDATE content.reports
+SET summary = $1, summary_edited = true, updated_by = $2, updated_at = now()
+WHERE id = $3 AND client_id = $4
+RETURNING id, client_id, month, data, summary, ai_model, created_by, updated_by, created_at, updated_at, summary_edited
 `
 
-type UpsertReportParams struct {
+type UpdateReportSummaryParams struct {
+	Summary   string
+	UpdatedBy *string
 	ID        string
 	ClientID  string
-	Month     time.Time
-	Data      []byte
-	Summary   string
-	AiModel   string
-	CreatedBy *string
 }
 
-func (q *Queries) UpsertReport(ctx context.Context, arg UpsertReportParams) (ContentReport, error) {
-	row := q.db.QueryRow(ctx, upsertReport,
+func (q *Queries) UpdateReportSummary(ctx context.Context, arg UpdateReportSummaryParams) (ContentReport, error) {
+	row := q.db.QueryRow(ctx, updateReportSummary,
+		arg.Summary,
+		arg.UpdatedBy,
 		arg.ID,
 		arg.ClientID,
-		arg.Month,
-		arg.Data,
-		arg.Summary,
-		arg.AiModel,
-		arg.CreatedBy,
 	)
 	var i ContentReport
 	err := row.Scan(
@@ -116,6 +135,61 @@ func (q *Queries) UpsertReport(ctx context.Context, arg UpsertReportParams) (Con
 		&i.UpdatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SummaryEdited,
+	)
+	return i, err
+}
+
+const upsertReport = `-- name: UpsertReport :one
+INSERT INTO content.reports (id, client_id, month, data, summary, ai_model, created_by, updated_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
+ON CONFLICT (client_id, month) DO UPDATE SET
+    data = EXCLUDED.data,
+    summary = CASE WHEN content.reports.summary_edited AND NOT $8::boolean THEN content.reports.summary ELSE EXCLUDED.summary END,
+    ai_model = CASE WHEN content.reports.summary_edited AND NOT $8::boolean THEN content.reports.ai_model ELSE EXCLUDED.ai_model END,
+    summary_edited = content.reports.summary_edited AND NOT $8::boolean,
+    updated_by = EXCLUDED.updated_by,
+    updated_at = now()
+RETURNING id, client_id, month, data, summary, ai_model, created_by, updated_by, created_at, updated_at, summary_edited
+`
+
+type UpsertReportParams struct {
+	ID        string
+	ClientID  string
+	Month     time.Time
+	Data      []byte
+	Summary   string
+	AiModel   string
+	CreatedBy *string
+	Force     bool
+}
+
+// An edited summary (and the model that wrote it) is kept unless force is
+// set; force writes the new summary and clears the edited flag.
+func (q *Queries) UpsertReport(ctx context.Context, arg UpsertReportParams) (ContentReport, error) {
+	row := q.db.QueryRow(ctx, upsertReport,
+		arg.ID,
+		arg.ClientID,
+		arg.Month,
+		arg.Data,
+		arg.Summary,
+		arg.AiModel,
+		arg.CreatedBy,
+		arg.Force,
+	)
+	var i ContentReport
+	err := row.Scan(
+		&i.ID,
+		&i.ClientID,
+		&i.Month,
+		&i.Data,
+		&i.Summary,
+		&i.AiModel,
+		&i.CreatedBy,
+		&i.UpdatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.SummaryEdited,
 	)
 	return i, err
 }

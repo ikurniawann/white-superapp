@@ -11,6 +11,8 @@ import { PortfolioGrid, type PortfolioCardData } from "@/features/clients/compon
 import { getLatestSyncByClient, getPortfolioTotals } from "@/features/clients/queries";
 import { getOverviewAds, getOverviewSeo, getOverviewSocial } from "@/features/overview/queries";
 import { getPublishingStats } from "@/features/publishing/queries";
+import { AttentionList } from "@/features/ads-automation/components/attention-list";
+import { getAttentionList } from "@/features/ads-automation/auto-insight-queries";
 import { listAccessibleClients, requireUser } from "@/lib/rbac";
 import { getSetupState } from "@/lib/integrations";
 import { getRange } from "@/lib/range-params";
@@ -76,9 +78,10 @@ export default async function PortfolioPage(props: PageProps<"/">) {
   }
 
   const clientIds = clients.map((c) => c.id);
-  const [totals, lastSync, perClient] = await Promise.all([
+  const [totals, lastSync, attention, perClient] = await Promise.all([
     getPortfolioTotals(clientIds, range, previous),
     getLatestSyncByClient(clientIds),
+    getAttentionList(clients),
     Promise.all(
       clients.map(async (c) => {
         const [social, seo, ads, publishing] = await Promise.all([
@@ -196,6 +199,8 @@ export default async function PortfolioPage(props: PageProps<"/">) {
         ]}
       />
       {showUnauthorized ? <UnauthorizedNotice /> : null}
+
+      <AttentionList rows={attention} />
 
       <PortfolioGrid cards={cards} />
     </>

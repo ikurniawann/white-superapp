@@ -17,7 +17,7 @@ export const maxDuration = 300;
  * deferred and goes first tomorrow.
  *
  * With `?client=<id>` it does the work for one client: source sync (Social,
- * GSC/GA4, Ads), the ads automation (anomaly alerts, weekly ADS insight, due
+ * GSC/GA4, Ads), the ads automation (anomaly alerts, automatic client analysis, due
  * report schedules) and the SEO suite job (ranks, backlinks, domains, scheduled audits).
  * Due posts are published by the separate 5-minute cron `/api/cron/publish`.
  */

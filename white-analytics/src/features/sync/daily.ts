@@ -5,8 +5,8 @@
  *  - SEO:    GSC/GA4 via Google connection → mock log
  *  - Ads:    Marketing API via Meta connection → mock log
  *  - Then the automation steps (features/ads-automation): Meta Ads anomaly
- *    alerts, the daily campaign audit, the weekly auto ADS insight, and due
- *    recurring report schedules.
+ *    alerts, the daily campaign audit, the automatic client analysis
+ *    (weekly or monthly per `Client.autoInsight`), and due recurring report schedules.
  * Failures are captured per client so one broken token never stops the run.
  */
 import "server-only";
@@ -19,7 +19,7 @@ import { syncSeoForClient } from "@/features/seo/sync";
 import { syncAdsForClient } from "@/features/ads/sync";
 import { detectAdAnomalies } from "@/features/ads-automation/detect";
 import { runAdAudit } from "@/features/ads-automation/audit";
-import { ensureWeeklyAdsInsight } from "@/features/ads-automation/insight";
+import { ensureAutoInsights } from "@/features/ads-automation/insight";
 import { runDueReportSchedules } from "@/features/ads-automation/schedules";
 
 export type DailySyncSummary = { client: string; kind: string; status: "SUCCESS" | "FAILED"; mode: "real" | "demo"; message: string }[];
@@ -109,12 +109,20 @@ export async function runDailySync(opts: { clientId?: string; now?: Date } = {})
       summary.push({ client: client.slug, kind: "ADS_AUDIT", status: "FAILED", mode, message: errMsg(e) });
     }
 
-    // ── Weekly auto ADS insight (at most once per 7 days) ──
+    // ── Automatic client analysis (Client.autoInsight: Monday for last week, the 1st for last month) ──
     try {
-      const r = await ensureWeeklyAdsInsight({ clientId: client.id, now });
-      if (r.generated) summary.push({ client: client.slug, kind: "ADS_AUTO_INSIGHT", status: "SUCCESS", mode: r.model === "mock" ? "demo" : "real", message: r.model ?? "" });
+      const r = await ensureAutoInsights({ clientId: client.id, now });
+      if (r.status === "no-ai") summary.push({ client: client.slug, kind: "AUTO_INSIGHT", status: "SUCCESS", mode, message: r.message ?? "" });
+      else if (r.generated.length > 0 || r.failed.length > 0)
+        summary.push({
+          client: client.slug,
+          kind: "AUTO_INSIGHT",
+          status: r.generated.length > 0 ? "SUCCESS" : "FAILED",
+          mode: r.model === "mock" ? "demo" : mode,
+          message: r.generated.length > 0 ? (r.message ?? "") : r.failed.map((f) => f.error).join("; "),
+        });
     } catch (e) {
-      summary.push({ client: client.slug, kind: "ADS_AUTO_INSIGHT", status: "FAILED", mode, message: errMsg(e) });
+      summary.push({ client: client.slug, kind: "AUTO_INSIGHT", status: "FAILED", mode, message: errMsg(e) });
     }
 
     // ── Recurring reports due today ──

@@ -6,6 +6,8 @@ import { HeroStage } from "@/components/dashboard/hero-stage";
 import { AdsModuleCard, SeoModuleCard, SocialModuleCard } from "@/features/overview/components/module-cards";
 import { SyncActivity } from "@/features/overview/components/sync-activity";
 import { AiInsightCard } from "@/features/reports/components/ai-insight-card";
+import { AutoInsightPanel } from "@/features/ads-automation/components/auto-insight-panel";
+import { getAutoInsightPanel } from "@/features/ads-automation/auto-insight-queries";
 import {
   getOverviewAds,
   getOverviewSeo,
@@ -28,18 +30,19 @@ export async function generateMetadata(props: PageProps<"/clients/[slug]">): Pro
 
 async function ClientOverviewPageInner(props: PageProps<"/clients/[slug]">) {
   const [{ slug }, sp] = await Promise.all([props.params, props.searchParams]);
-  const { client } = await requireClientAccess(slug);
+  const { client, canManage } = await requireClientAccess(slug);
   const { range, previous, compare } = getRange(sp);
   const base = `/clients/${slug}`;
   const globalQuery = pickQuery(sp);
   const detailHref = (path: string) => `${base}/${path}${globalQuery ? `?${globalQuery}` : ""}`;
 
-  const [social, seo, ads, jobs, insight] = await Promise.all([
+  const [social, seo, ads, jobs, insight, autoInsight] = await Promise.all([
     getOverviewSocial(client.id, range, previous),
     getOverviewSeo(client.id, range, previous),
     getOverviewAds(client.id, range, previous),
     getRecentSyncJobs(client.id),
     getLatestInsight(client.id, "OVERVIEW", range),
+    getAutoInsightPanel(client.id, client.autoInsight),
   ]);
 
   const d = (x: { pct: number | null; abs: number; direction: "up" | "down" | "flat" }, isDemo: boolean) =>
@@ -115,6 +118,14 @@ async function ClientOverviewPageInner(props: PageProps<"/clients/[slug]">) {
           currency={client.currency}
         />
       </div>
+
+      <AutoInsightPanel
+        slug={slug}
+        data={autoInsight}
+        cadence={client.autoInsight}
+        canManage={canManage}
+        currency={client.currency}
+      />
 
       <div className="grid gap-(--gap) lg:grid-cols-3">
         <div className="lg:col-span-2 [&>div]:h-full">

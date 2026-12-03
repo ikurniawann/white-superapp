@@ -57,6 +57,7 @@ var keyFromPB = map[integrationsv1.IntegrationKey]domain.IntegrationKey{
 	integrationsv1.IntegrationKey_DATAFORSEO: domain.KeyDataForSeo,
 	integrationsv1.IntegrationKey_APIFY:      domain.KeyApify,
 	integrationsv1.IntegrationKey_OPENROUTER: domain.KeyOpenRouter,
+	integrationsv1.IntegrationKey_RESEND:     domain.KeyResend,
 	integrationsv1.IntegrationKey_GOOGLE_ADS: domain.KeyGoogleAds,
 	integrationsv1.IntegrationKey_TIKTOK_ADS: domain.KeyTikTokAds,
 	integrationsv1.IntegrationKey_SHOPEE:     domain.KeyShopee,

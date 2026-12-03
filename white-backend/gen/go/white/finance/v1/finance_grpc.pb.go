@@ -7062,10 +7062,1036 @@ var ProjectTagService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	AdvanceService_ListAdvances_FullMethodName  = "/white.finance.v1.AdvanceService/ListAdvances"
-	AdvanceService_CreateAdvance_FullMethodName = "/white.finance.v1.AdvanceService/CreateAdvance"
-	AdvanceService_ApplyAdvance_FullMethodName  = "/white.finance.v1.AdvanceService/ApplyAdvance"
-	AdvanceService_VoidAdvance_FullMethodName   = "/white.finance.v1.AdvanceService/VoidAdvance"
+	PeriodEndService_ListDeferrals_FullMethodName           = "/white.finance.v1.PeriodEndService/ListDeferrals"
+	PeriodEndService_CreateDeferral_FullMethodName          = "/white.finance.v1.PeriodEndService/CreateDeferral"
+	PeriodEndService_SetDeferralActive_FullMethodName       = "/white.finance.v1.PeriodEndService/SetDeferralActive"
+	PeriodEndService_DeleteDeferral_FullMethodName          = "/white.finance.v1.PeriodEndService/DeleteDeferral"
+	PeriodEndService_WriteOffInvoice_FullMethodName         = "/white.finance.v1.PeriodEndService/WriteOffInvoice"
+	PeriodEndService_ListTaxPositions_FullMethodName        = "/white.finance.v1.PeriodEndService/ListTaxPositions"
+	PeriodEndService_ListTaxRemittances_FullMethodName      = "/white.finance.v1.PeriodEndService/ListTaxRemittances"
+	PeriodEndService_RemitTax_FullMethodName                = "/white.finance.v1.PeriodEndService/RemitTax"
+	PeriodEndService_VoidTaxRemittance_FullMethodName       = "/white.finance.v1.PeriodEndService/VoidTaxRemittance"
+	PeriodEndService_CloseVat_FullMethodName                = "/white.finance.v1.PeriodEndService/CloseVat"
+	PeriodEndService_ListAuditTrail_FullMethodName          = "/white.finance.v1.PeriodEndService/ListAuditTrail"
+	PeriodEndService_ExportAuditTrail_FullMethodName        = "/white.finance.v1.PeriodEndService/ExportAuditTrail"
+	PeriodEndService_ListSalesReversals_FullMethodName      = "/white.finance.v1.PeriodEndService/ListSalesReversals"
+	PeriodEndService_ReverseJournalEntry_FullMethodName     = "/white.finance.v1.PeriodEndService/ReverseJournalEntry"
+	PeriodEndService_DisposeFixedAsset_FullMethodName       = "/white.finance.v1.PeriodEndService/DisposeFixedAsset"
+	PeriodEndService_ListPoMatches_FullMethodName           = "/white.finance.v1.PeriodEndService/ListPoMatches"
+	PeriodEndService_ReceiveGoods_FullMethodName            = "/white.finance.v1.PeriodEndService/ReceiveGoods"
+	PeriodEndService_VoidGoodsReceipt_FullMethodName        = "/white.finance.v1.PeriodEndService/VoidGoodsReceipt"
+	PeriodEndService_MatchInvoiceToPo_FullMethodName        = "/white.finance.v1.PeriodEndService/MatchInvoiceToPo"
+	PeriodEndService_ListProjectAllocations_FullMethodName  = "/white.finance.v1.PeriodEndService/ListProjectAllocations"
+	PeriodEndService_CreateProjectAllocation_FullMethodName = "/white.finance.v1.PeriodEndService/CreateProjectAllocation"
+	PeriodEndService_DeleteProjectAllocation_FullMethodName = "/white.finance.v1.PeriodEndService/DeleteProjectAllocation"
+	PeriodEndService_AllocateFromTimesheet_FullMethodName   = "/white.finance.v1.PeriodEndService/AllocateFromTimesheet"
+	PeriodEndService_GetControlSettings_FullMethodName      = "/white.finance.v1.PeriodEndService/GetControlSettings"
+	PeriodEndService_SetControlSettings_FullMethodName      = "/white.finance.v1.PeriodEndService/SetControlSettings"
+)
+
+// PeriodEndServiceClient is the client API for PeriodEndService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// Period-end work: recognition schedules, write-offs, tax payments, VAT offset and
+// the separation of duties switch. finance.approve for every change.
+type PeriodEndServiceClient interface {
+	ListDeferrals(ctx context.Context, in *ListDeferralsRequest, opts ...grpc.CallOption) (*ListDeferralsResponse, error)
+	CreateDeferral(ctx context.Context, in *Deferral, opts ...grpc.CallOption) (*Deferral, error)
+	SetDeferralActive(ctx context.Context, in *SetDeferralActiveRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteDeferral(ctx context.Context, in *IdRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	WriteOffInvoice(ctx context.Context, in *WriteOffRequest, opts ...grpc.CallOption) (*Invoice, error)
+	ListTaxPositions(ctx context.Context, in *ListTaxPositionsRequest, opts ...grpc.CallOption) (*ListTaxPositionsResponse, error)
+	ListTaxRemittances(ctx context.Context, in *ListTaxRemittancesRequest, opts ...grpc.CallOption) (*ListTaxRemittancesResponse, error)
+	RemitTax(ctx context.Context, in *TaxRemittance, opts ...grpc.CallOption) (*TaxRemittance, error)
+	VoidTaxRemittance(ctx context.Context, in *VoidAdvanceRequest, opts ...grpc.CallOption) (*TaxRemittance, error)
+	CloseVat(ctx context.Context, in *CloseVatRequest, opts ...grpc.CallOption) (*VatClosing, error)
+	ListAuditTrail(ctx context.Context, in *ListAuditTrailRequest, opts ...grpc.CallOption) (*ListAuditTrailResponse, error)
+	ExportAuditTrail(ctx context.Context, in *ListAuditTrailRequest, opts ...grpc.CallOption) (*TaxExportFile, error)
+	ListSalesReversals(ctx context.Context, in *ListSalesReversalsRequest, opts ...grpc.CallOption) (*ListSalesReversalsResponse, error)
+	ReverseJournalEntry(ctx context.Context, in *ReverseJournalRequest, opts ...grpc.CallOption) (*JournalEntry, error)
+	DisposeFixedAsset(ctx context.Context, in *DisposeAssetRequest, opts ...grpc.CallOption) (*FixedAsset, error)
+	ListPoMatches(ctx context.Context, in *ListPoMatchesRequest, opts ...grpc.CallOption) (*ListPoMatchesResponse, error)
+	ReceiveGoods(ctx context.Context, in *GoodsReceipt, opts ...grpc.CallOption) (*GoodsReceipt, error)
+	VoidGoodsReceipt(ctx context.Context, in *VoidAdvanceRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	MatchInvoiceToPo(ctx context.Context, in *MatchInvoiceRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	ListProjectAllocations(ctx context.Context, in *ProjectProfitRequest, opts ...grpc.CallOption) (*ListProjectAllocationsResponse, error)
+	CreateProjectAllocation(ctx context.Context, in *ProjectAllocation, opts ...grpc.CallOption) (*ListProjectAllocationsResponse, error)
+	DeleteProjectAllocation(ctx context.Context, in *IdRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// Replaces the month's timesheet allocations with the payroll cost HR
+	// spread over projects by approved hours. Manual allocations stay.
+	AllocateFromTimesheet(ctx context.Context, in *AllocateFromTimesheetRequest, opts ...grpc.CallOption) (*AllocateFromTimesheetResponse, error)
+	GetControlSettings(ctx context.Context, in *ControlSettingsRequest, opts ...grpc.CallOption) (*ControlSettings, error)
+	SetControlSettings(ctx context.Context, in *ControlSettings, opts ...grpc.CallOption) (*ControlSettings, error)
+}
+
+type periodEndServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewPeriodEndServiceClient(cc grpc.ClientConnInterface) PeriodEndServiceClient {
+	return &periodEndServiceClient{cc}
+}
+
+func (c *periodEndServiceClient) ListDeferrals(ctx context.Context, in *ListDeferralsRequest, opts ...grpc.CallOption) (*ListDeferralsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListDeferralsResponse)
+	err := c.cc.Invoke(ctx, PeriodEndService_ListDeferrals_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) CreateDeferral(ctx context.Context, in *Deferral, opts ...grpc.CallOption) (*Deferral, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Deferral)
+	err := c.cc.Invoke(ctx, PeriodEndService_CreateDeferral_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) SetDeferralActive(ctx context.Context, in *SetDeferralActiveRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, PeriodEndService_SetDeferralActive_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) DeleteDeferral(ctx context.Context, in *IdRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, PeriodEndService_DeleteDeferral_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) WriteOffInvoice(ctx context.Context, in *WriteOffRequest, opts ...grpc.CallOption) (*Invoice, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Invoice)
+	err := c.cc.Invoke(ctx, PeriodEndService_WriteOffInvoice_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) ListTaxPositions(ctx context.Context, in *ListTaxPositionsRequest, opts ...grpc.CallOption) (*ListTaxPositionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListTaxPositionsResponse)
+	err := c.cc.Invoke(ctx, PeriodEndService_ListTaxPositions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) ListTaxRemittances(ctx context.Context, in *ListTaxRemittancesRequest, opts ...grpc.CallOption) (*ListTaxRemittancesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListTaxRemittancesResponse)
+	err := c.cc.Invoke(ctx, PeriodEndService_ListTaxRemittances_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) RemitTax(ctx context.Context, in *TaxRemittance, opts ...grpc.CallOption) (*TaxRemittance, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TaxRemittance)
+	err := c.cc.Invoke(ctx, PeriodEndService_RemitTax_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) VoidTaxRemittance(ctx context.Context, in *VoidAdvanceRequest, opts ...grpc.CallOption) (*TaxRemittance, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TaxRemittance)
+	err := c.cc.Invoke(ctx, PeriodEndService_VoidTaxRemittance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) CloseVat(ctx context.Context, in *CloseVatRequest, opts ...grpc.CallOption) (*VatClosing, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VatClosing)
+	err := c.cc.Invoke(ctx, PeriodEndService_CloseVat_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) ListAuditTrail(ctx context.Context, in *ListAuditTrailRequest, opts ...grpc.CallOption) (*ListAuditTrailResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListAuditTrailResponse)
+	err := c.cc.Invoke(ctx, PeriodEndService_ListAuditTrail_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) ExportAuditTrail(ctx context.Context, in *ListAuditTrailRequest, opts ...grpc.CallOption) (*TaxExportFile, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TaxExportFile)
+	err := c.cc.Invoke(ctx, PeriodEndService_ExportAuditTrail_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) ListSalesReversals(ctx context.Context, in *ListSalesReversalsRequest, opts ...grpc.CallOption) (*ListSalesReversalsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSalesReversalsResponse)
+	err := c.cc.Invoke(ctx, PeriodEndService_ListSalesReversals_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) ReverseJournalEntry(ctx context.Context, in *ReverseJournalRequest, opts ...grpc.CallOption) (*JournalEntry, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(JournalEntry)
+	err := c.cc.Invoke(ctx, PeriodEndService_ReverseJournalEntry_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) DisposeFixedAsset(ctx context.Context, in *DisposeAssetRequest, opts ...grpc.CallOption) (*FixedAsset, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FixedAsset)
+	err := c.cc.Invoke(ctx, PeriodEndService_DisposeFixedAsset_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) ListPoMatches(ctx context.Context, in *ListPoMatchesRequest, opts ...grpc.CallOption) (*ListPoMatchesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPoMatchesResponse)
+	err := c.cc.Invoke(ctx, PeriodEndService_ListPoMatches_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) ReceiveGoods(ctx context.Context, in *GoodsReceipt, opts ...grpc.CallOption) (*GoodsReceipt, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GoodsReceipt)
+	err := c.cc.Invoke(ctx, PeriodEndService_ReceiveGoods_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) VoidGoodsReceipt(ctx context.Context, in *VoidAdvanceRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, PeriodEndService_VoidGoodsReceipt_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) MatchInvoiceToPo(ctx context.Context, in *MatchInvoiceRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, PeriodEndService_MatchInvoiceToPo_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) ListProjectAllocations(ctx context.Context, in *ProjectProfitRequest, opts ...grpc.CallOption) (*ListProjectAllocationsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListProjectAllocationsResponse)
+	err := c.cc.Invoke(ctx, PeriodEndService_ListProjectAllocations_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) CreateProjectAllocation(ctx context.Context, in *ProjectAllocation, opts ...grpc.CallOption) (*ListProjectAllocationsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListProjectAllocationsResponse)
+	err := c.cc.Invoke(ctx, PeriodEndService_CreateProjectAllocation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) DeleteProjectAllocation(ctx context.Context, in *IdRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, PeriodEndService_DeleteProjectAllocation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) AllocateFromTimesheet(ctx context.Context, in *AllocateFromTimesheetRequest, opts ...grpc.CallOption) (*AllocateFromTimesheetResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AllocateFromTimesheetResponse)
+	err := c.cc.Invoke(ctx, PeriodEndService_AllocateFromTimesheet_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) GetControlSettings(ctx context.Context, in *ControlSettingsRequest, opts ...grpc.CallOption) (*ControlSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ControlSettings)
+	err := c.cc.Invoke(ctx, PeriodEndService_GetControlSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *periodEndServiceClient) SetControlSettings(ctx context.Context, in *ControlSettings, opts ...grpc.CallOption) (*ControlSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ControlSettings)
+	err := c.cc.Invoke(ctx, PeriodEndService_SetControlSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// PeriodEndServiceServer is the server API for PeriodEndService service.
+// All implementations must embed UnimplementedPeriodEndServiceServer
+// for forward compatibility.
+//
+// Period-end work: recognition schedules, write-offs, tax payments, VAT offset and
+// the separation of duties switch. finance.approve for every change.
+type PeriodEndServiceServer interface {
+	ListDeferrals(context.Context, *ListDeferralsRequest) (*ListDeferralsResponse, error)
+	CreateDeferral(context.Context, *Deferral) (*Deferral, error)
+	SetDeferralActive(context.Context, *SetDeferralActiveRequest) (*emptypb.Empty, error)
+	DeleteDeferral(context.Context, *IdRequest) (*emptypb.Empty, error)
+	WriteOffInvoice(context.Context, *WriteOffRequest) (*Invoice, error)
+	ListTaxPositions(context.Context, *ListTaxPositionsRequest) (*ListTaxPositionsResponse, error)
+	ListTaxRemittances(context.Context, *ListTaxRemittancesRequest) (*ListTaxRemittancesResponse, error)
+	RemitTax(context.Context, *TaxRemittance) (*TaxRemittance, error)
+	VoidTaxRemittance(context.Context, *VoidAdvanceRequest) (*TaxRemittance, error)
+	CloseVat(context.Context, *CloseVatRequest) (*VatClosing, error)
+	ListAuditTrail(context.Context, *ListAuditTrailRequest) (*ListAuditTrailResponse, error)
+	ExportAuditTrail(context.Context, *ListAuditTrailRequest) (*TaxExportFile, error)
+	ListSalesReversals(context.Context, *ListSalesReversalsRequest) (*ListSalesReversalsResponse, error)
+	ReverseJournalEntry(context.Context, *ReverseJournalRequest) (*JournalEntry, error)
+	DisposeFixedAsset(context.Context, *DisposeAssetRequest) (*FixedAsset, error)
+	ListPoMatches(context.Context, *ListPoMatchesRequest) (*ListPoMatchesResponse, error)
+	ReceiveGoods(context.Context, *GoodsReceipt) (*GoodsReceipt, error)
+	VoidGoodsReceipt(context.Context, *VoidAdvanceRequest) (*emptypb.Empty, error)
+	MatchInvoiceToPo(context.Context, *MatchInvoiceRequest) (*emptypb.Empty, error)
+	ListProjectAllocations(context.Context, *ProjectProfitRequest) (*ListProjectAllocationsResponse, error)
+	CreateProjectAllocation(context.Context, *ProjectAllocation) (*ListProjectAllocationsResponse, error)
+	DeleteProjectAllocation(context.Context, *IdRequest) (*emptypb.Empty, error)
+	// Replaces the month's timesheet allocations with the payroll cost HR
+	// spread over projects by approved hours. Manual allocations stay.
+	AllocateFromTimesheet(context.Context, *AllocateFromTimesheetRequest) (*AllocateFromTimesheetResponse, error)
+	GetControlSettings(context.Context, *ControlSettingsRequest) (*ControlSettings, error)
+	SetControlSettings(context.Context, *ControlSettings) (*ControlSettings, error)
+	mustEmbedUnimplementedPeriodEndServiceServer()
+}
+
+// UnimplementedPeriodEndServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedPeriodEndServiceServer struct{}
+
+func (UnimplementedPeriodEndServiceServer) ListDeferrals(context.Context, *ListDeferralsRequest) (*ListDeferralsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListDeferrals not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) CreateDeferral(context.Context, *Deferral) (*Deferral, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateDeferral not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) SetDeferralActive(context.Context, *SetDeferralActiveRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetDeferralActive not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) DeleteDeferral(context.Context, *IdRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteDeferral not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) WriteOffInvoice(context.Context, *WriteOffRequest) (*Invoice, error) {
+	return nil, status.Error(codes.Unimplemented, "method WriteOffInvoice not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) ListTaxPositions(context.Context, *ListTaxPositionsRequest) (*ListTaxPositionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListTaxPositions not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) ListTaxRemittances(context.Context, *ListTaxRemittancesRequest) (*ListTaxRemittancesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListTaxRemittances not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) RemitTax(context.Context, *TaxRemittance) (*TaxRemittance, error) {
+	return nil, status.Error(codes.Unimplemented, "method RemitTax not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) VoidTaxRemittance(context.Context, *VoidAdvanceRequest) (*TaxRemittance, error) {
+	return nil, status.Error(codes.Unimplemented, "method VoidTaxRemittance not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) CloseVat(context.Context, *CloseVatRequest) (*VatClosing, error) {
+	return nil, status.Error(codes.Unimplemented, "method CloseVat not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) ListAuditTrail(context.Context, *ListAuditTrailRequest) (*ListAuditTrailResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListAuditTrail not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) ExportAuditTrail(context.Context, *ListAuditTrailRequest) (*TaxExportFile, error) {
+	return nil, status.Error(codes.Unimplemented, "method ExportAuditTrail not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) ListSalesReversals(context.Context, *ListSalesReversalsRequest) (*ListSalesReversalsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSalesReversals not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) ReverseJournalEntry(context.Context, *ReverseJournalRequest) (*JournalEntry, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReverseJournalEntry not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) DisposeFixedAsset(context.Context, *DisposeAssetRequest) (*FixedAsset, error) {
+	return nil, status.Error(codes.Unimplemented, "method DisposeFixedAsset not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) ListPoMatches(context.Context, *ListPoMatchesRequest) (*ListPoMatchesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListPoMatches not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) ReceiveGoods(context.Context, *GoodsReceipt) (*GoodsReceipt, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReceiveGoods not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) VoidGoodsReceipt(context.Context, *VoidAdvanceRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method VoidGoodsReceipt not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) MatchInvoiceToPo(context.Context, *MatchInvoiceRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method MatchInvoiceToPo not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) ListProjectAllocations(context.Context, *ProjectProfitRequest) (*ListProjectAllocationsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListProjectAllocations not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) CreateProjectAllocation(context.Context, *ProjectAllocation) (*ListProjectAllocationsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateProjectAllocation not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) DeleteProjectAllocation(context.Context, *IdRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteProjectAllocation not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) AllocateFromTimesheet(context.Context, *AllocateFromTimesheetRequest) (*AllocateFromTimesheetResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AllocateFromTimesheet not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) GetControlSettings(context.Context, *ControlSettingsRequest) (*ControlSettings, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetControlSettings not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) SetControlSettings(context.Context, *ControlSettings) (*ControlSettings, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetControlSettings not implemented")
+}
+func (UnimplementedPeriodEndServiceServer) mustEmbedUnimplementedPeriodEndServiceServer() {}
+func (UnimplementedPeriodEndServiceServer) testEmbeddedByValue()                          {}
+
+// UnsafePeriodEndServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to PeriodEndServiceServer will
+// result in compilation errors.
+type UnsafePeriodEndServiceServer interface {
+	mustEmbedUnimplementedPeriodEndServiceServer()
+}
+
+func RegisterPeriodEndServiceServer(s grpc.ServiceRegistrar, srv PeriodEndServiceServer) {
+	// If the following call panics, it indicates UnimplementedPeriodEndServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&PeriodEndService_ServiceDesc, srv)
+}
+
+func _PeriodEndService_ListDeferrals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListDeferralsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).ListDeferrals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_ListDeferrals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).ListDeferrals(ctx, req.(*ListDeferralsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_CreateDeferral_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Deferral)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).CreateDeferral(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_CreateDeferral_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).CreateDeferral(ctx, req.(*Deferral))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_SetDeferralActive_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetDeferralActiveRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).SetDeferralActive(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_SetDeferralActive_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).SetDeferralActive(ctx, req.(*SetDeferralActiveRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_DeleteDeferral_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IdRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).DeleteDeferral(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_DeleteDeferral_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).DeleteDeferral(ctx, req.(*IdRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_WriteOffInvoice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WriteOffRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).WriteOffInvoice(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_WriteOffInvoice_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).WriteOffInvoice(ctx, req.(*WriteOffRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_ListTaxPositions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTaxPositionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).ListTaxPositions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_ListTaxPositions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).ListTaxPositions(ctx, req.(*ListTaxPositionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_ListTaxRemittances_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTaxRemittancesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).ListTaxRemittances(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_ListTaxRemittances_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).ListTaxRemittances(ctx, req.(*ListTaxRemittancesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_RemitTax_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TaxRemittance)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).RemitTax(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_RemitTax_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).RemitTax(ctx, req.(*TaxRemittance))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_VoidTaxRemittance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VoidAdvanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).VoidTaxRemittance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_VoidTaxRemittance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).VoidTaxRemittance(ctx, req.(*VoidAdvanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_CloseVat_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CloseVatRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).CloseVat(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_CloseVat_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).CloseVat(ctx, req.(*CloseVatRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_ListAuditTrail_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAuditTrailRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).ListAuditTrail(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_ListAuditTrail_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).ListAuditTrail(ctx, req.(*ListAuditTrailRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_ExportAuditTrail_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAuditTrailRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).ExportAuditTrail(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_ExportAuditTrail_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).ExportAuditTrail(ctx, req.(*ListAuditTrailRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_ListSalesReversals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSalesReversalsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).ListSalesReversals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_ListSalesReversals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).ListSalesReversals(ctx, req.(*ListSalesReversalsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_ReverseJournalEntry_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReverseJournalRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).ReverseJournalEntry(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_ReverseJournalEntry_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).ReverseJournalEntry(ctx, req.(*ReverseJournalRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_DisposeFixedAsset_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DisposeAssetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).DisposeFixedAsset(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_DisposeFixedAsset_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).DisposeFixedAsset(ctx, req.(*DisposeAssetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_ListPoMatches_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPoMatchesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).ListPoMatches(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_ListPoMatches_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).ListPoMatches(ctx, req.(*ListPoMatchesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_ReceiveGoods_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GoodsReceipt)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).ReceiveGoods(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_ReceiveGoods_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).ReceiveGoods(ctx, req.(*GoodsReceipt))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_VoidGoodsReceipt_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VoidAdvanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).VoidGoodsReceipt(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_VoidGoodsReceipt_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).VoidGoodsReceipt(ctx, req.(*VoidAdvanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_MatchInvoiceToPo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MatchInvoiceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).MatchInvoiceToPo(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_MatchInvoiceToPo_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).MatchInvoiceToPo(ctx, req.(*MatchInvoiceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_ListProjectAllocations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProjectProfitRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).ListProjectAllocations(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_ListProjectAllocations_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).ListProjectAllocations(ctx, req.(*ProjectProfitRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_CreateProjectAllocation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProjectAllocation)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).CreateProjectAllocation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_CreateProjectAllocation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).CreateProjectAllocation(ctx, req.(*ProjectAllocation))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_DeleteProjectAllocation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IdRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).DeleteProjectAllocation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_DeleteProjectAllocation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).DeleteProjectAllocation(ctx, req.(*IdRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_AllocateFromTimesheet_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AllocateFromTimesheetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).AllocateFromTimesheet(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_AllocateFromTimesheet_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).AllocateFromTimesheet(ctx, req.(*AllocateFromTimesheetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_GetControlSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ControlSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).GetControlSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_GetControlSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).GetControlSettings(ctx, req.(*ControlSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PeriodEndService_SetControlSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ControlSettings)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PeriodEndServiceServer).SetControlSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PeriodEndService_SetControlSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PeriodEndServiceServer).SetControlSettings(ctx, req.(*ControlSettings))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// PeriodEndService_ServiceDesc is the grpc.ServiceDesc for PeriodEndService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var PeriodEndService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "white.finance.v1.PeriodEndService",
+	HandlerType: (*PeriodEndServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ListDeferrals",
+			Handler:    _PeriodEndService_ListDeferrals_Handler,
+		},
+		{
+			MethodName: "CreateDeferral",
+			Handler:    _PeriodEndService_CreateDeferral_Handler,
+		},
+		{
+			MethodName: "SetDeferralActive",
+			Handler:    _PeriodEndService_SetDeferralActive_Handler,
+		},
+		{
+			MethodName: "DeleteDeferral",
+			Handler:    _PeriodEndService_DeleteDeferral_Handler,
+		},
+		{
+			MethodName: "WriteOffInvoice",
+			Handler:    _PeriodEndService_WriteOffInvoice_Handler,
+		},
+		{
+			MethodName: "ListTaxPositions",
+			Handler:    _PeriodEndService_ListTaxPositions_Handler,
+		},
+		{
+			MethodName: "ListTaxRemittances",
+			Handler:    _PeriodEndService_ListTaxRemittances_Handler,
+		},
+		{
+			MethodName: "RemitTax",
+			Handler:    _PeriodEndService_RemitTax_Handler,
+		},
+		{
+			MethodName: "VoidTaxRemittance",
+			Handler:    _PeriodEndService_VoidTaxRemittance_Handler,
+		},
+		{
+			MethodName: "CloseVat",
+			Handler:    _PeriodEndService_CloseVat_Handler,
+		},
+		{
+			MethodName: "ListAuditTrail",
+			Handler:    _PeriodEndService_ListAuditTrail_Handler,
+		},
+		{
+			MethodName: "ExportAuditTrail",
+			Handler:    _PeriodEndService_ExportAuditTrail_Handler,
+		},
+		{
+			MethodName: "ListSalesReversals",
+			Handler:    _PeriodEndService_ListSalesReversals_Handler,
+		},
+		{
+			MethodName: "ReverseJournalEntry",
+			Handler:    _PeriodEndService_ReverseJournalEntry_Handler,
+		},
+		{
+			MethodName: "DisposeFixedAsset",
+			Handler:    _PeriodEndService_DisposeFixedAsset_Handler,
+		},
+		{
+			MethodName: "ListPoMatches",
+			Handler:    _PeriodEndService_ListPoMatches_Handler,
+		},
+		{
+			MethodName: "ReceiveGoods",
+			Handler:    _PeriodEndService_ReceiveGoods_Handler,
+		},
+		{
+			MethodName: "VoidGoodsReceipt",
+			Handler:    _PeriodEndService_VoidGoodsReceipt_Handler,
+		},
+		{
+			MethodName: "MatchInvoiceToPo",
+			Handler:    _PeriodEndService_MatchInvoiceToPo_Handler,
+		},
+		{
+			MethodName: "ListProjectAllocations",
+			Handler:    _PeriodEndService_ListProjectAllocations_Handler,
+		},
+		{
+			MethodName: "CreateProjectAllocation",
+			Handler:    _PeriodEndService_CreateProjectAllocation_Handler,
+		},
+		{
+			MethodName: "DeleteProjectAllocation",
+			Handler:    _PeriodEndService_DeleteProjectAllocation_Handler,
+		},
+		{
+			MethodName: "AllocateFromTimesheet",
+			Handler:    _PeriodEndService_AllocateFromTimesheet_Handler,
+		},
+		{
+			MethodName: "GetControlSettings",
+			Handler:    _PeriodEndService_GetControlSettings_Handler,
+		},
+		{
+			MethodName: "SetControlSettings",
+			Handler:    _PeriodEndService_SetControlSettings_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "white/finance/v1/finance.proto",
+}
+
+const (
+	AdvanceService_ListAdvances_FullMethodName      = "/white.finance.v1.AdvanceService/ListAdvances"
+	AdvanceService_CreateAdvance_FullMethodName     = "/white.finance.v1.AdvanceService/CreateAdvance"
+	AdvanceService_ApplyAdvance_FullMethodName      = "/white.finance.v1.AdvanceService/ApplyAdvance"
+	AdvanceService_RefundAdvance_FullMethodName     = "/white.finance.v1.AdvanceService/RefundAdvance"
+	AdvanceService_VoidAdvanceRefund_FullMethodName = "/white.finance.v1.AdvanceService/VoidAdvanceRefund"
+	AdvanceService_VoidAdvance_FullMethodName       = "/white.finance.v1.AdvanceService/VoidAdvance"
 )
 
 // AdvanceServiceClient is the client API for AdvanceService service.
@@ -7077,6 +8103,8 @@ type AdvanceServiceClient interface {
 	ListAdvances(ctx context.Context, in *ListAdvancesRequest, opts ...grpc.CallOption) (*ListAdvancesResponse, error)
 	CreateAdvance(ctx context.Context, in *AdvanceInput, opts ...grpc.CallOption) (*Advance, error)
 	ApplyAdvance(ctx context.Context, in *ApplyAdvanceRequest, opts ...grpc.CallOption) (*Invoice, error)
+	RefundAdvance(ctx context.Context, in *RefundAdvanceRequest, opts ...grpc.CallOption) (*Advance, error)
+	VoidAdvanceRefund(ctx context.Context, in *VoidAdvanceRequest, opts ...grpc.CallOption) (*Advance, error)
 	VoidAdvance(ctx context.Context, in *VoidAdvanceRequest, opts ...grpc.CallOption) (*Advance, error)
 }
 
@@ -7118,6 +8146,26 @@ func (c *advanceServiceClient) ApplyAdvance(ctx context.Context, in *ApplyAdvanc
 	return out, nil
 }
 
+func (c *advanceServiceClient) RefundAdvance(ctx context.Context, in *RefundAdvanceRequest, opts ...grpc.CallOption) (*Advance, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Advance)
+	err := c.cc.Invoke(ctx, AdvanceService_RefundAdvance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *advanceServiceClient) VoidAdvanceRefund(ctx context.Context, in *VoidAdvanceRequest, opts ...grpc.CallOption) (*Advance, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Advance)
+	err := c.cc.Invoke(ctx, AdvanceService_VoidAdvanceRefund_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *advanceServiceClient) VoidAdvance(ctx context.Context, in *VoidAdvanceRequest, opts ...grpc.CallOption) (*Advance, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Advance)
@@ -7137,6 +8185,8 @@ type AdvanceServiceServer interface {
 	ListAdvances(context.Context, *ListAdvancesRequest) (*ListAdvancesResponse, error)
 	CreateAdvance(context.Context, *AdvanceInput) (*Advance, error)
 	ApplyAdvance(context.Context, *ApplyAdvanceRequest) (*Invoice, error)
+	RefundAdvance(context.Context, *RefundAdvanceRequest) (*Advance, error)
+	VoidAdvanceRefund(context.Context, *VoidAdvanceRequest) (*Advance, error)
 	VoidAdvance(context.Context, *VoidAdvanceRequest) (*Advance, error)
 	mustEmbedUnimplementedAdvanceServiceServer()
 }
@@ -7156,6 +8206,12 @@ func (UnimplementedAdvanceServiceServer) CreateAdvance(context.Context, *Advance
 }
 func (UnimplementedAdvanceServiceServer) ApplyAdvance(context.Context, *ApplyAdvanceRequest) (*Invoice, error) {
 	return nil, status.Error(codes.Unimplemented, "method ApplyAdvance not implemented")
+}
+func (UnimplementedAdvanceServiceServer) RefundAdvance(context.Context, *RefundAdvanceRequest) (*Advance, error) {
+	return nil, status.Error(codes.Unimplemented, "method RefundAdvance not implemented")
+}
+func (UnimplementedAdvanceServiceServer) VoidAdvanceRefund(context.Context, *VoidAdvanceRequest) (*Advance, error) {
+	return nil, status.Error(codes.Unimplemented, "method VoidAdvanceRefund not implemented")
 }
 func (UnimplementedAdvanceServiceServer) VoidAdvance(context.Context, *VoidAdvanceRequest) (*Advance, error) {
 	return nil, status.Error(codes.Unimplemented, "method VoidAdvance not implemented")
@@ -7235,6 +8291,42 @@ func _AdvanceService_ApplyAdvance_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AdvanceService_RefundAdvance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RefundAdvanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdvanceServiceServer).RefundAdvance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdvanceService_RefundAdvance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdvanceServiceServer).RefundAdvance(ctx, req.(*RefundAdvanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdvanceService_VoidAdvanceRefund_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VoidAdvanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdvanceServiceServer).VoidAdvanceRefund(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdvanceService_VoidAdvanceRefund_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdvanceServiceServer).VoidAdvanceRefund(ctx, req.(*VoidAdvanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AdvanceService_VoidAdvance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(VoidAdvanceRequest)
 	if err := dec(in); err != nil {
@@ -7271,6 +8363,14 @@ var AdvanceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ApplyAdvance",
 			Handler:    _AdvanceService_ApplyAdvance_Handler,
+		},
+		{
+			MethodName: "RefundAdvance",
+			Handler:    _AdvanceService_RefundAdvance_Handler,
+		},
+		{
+			MethodName: "VoidAdvanceRefund",
+			Handler:    _AdvanceService_VoidAdvanceRefund_Handler,
 		},
 		{
 			MethodName: "VoidAdvance",
@@ -7493,6 +8593,150 @@ var AnalysisService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetRatioTrend",
 			Handler:    _AnalysisService_GetRatioTrend_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "white/finance/v1/finance.proto",
+}
+
+const (
+	CompanyService_GetCompanyProfile_FullMethodName  = "/white.finance.v1.CompanyService/GetCompanyProfile"
+	CompanyService_SaveCompanyProfile_FullMethodName = "/white.finance.v1.CompanyService/SaveCompanyProfile"
+)
+
+// CompanyServiceClient is the client API for CompanyService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type CompanyServiceClient interface {
+	// Any signed-in user, and other services (Sales prints it on invoices).
+	GetCompanyProfile(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*CompanyProfile, error)
+	// finance.approve.
+	SaveCompanyProfile(ctx context.Context, in *CompanyProfile, opts ...grpc.CallOption) (*CompanyProfile, error)
+}
+
+type companyServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewCompanyServiceClient(cc grpc.ClientConnInterface) CompanyServiceClient {
+	return &companyServiceClient{cc}
+}
+
+func (c *companyServiceClient) GetCompanyProfile(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*CompanyProfile, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CompanyProfile)
+	err := c.cc.Invoke(ctx, CompanyService_GetCompanyProfile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *companyServiceClient) SaveCompanyProfile(ctx context.Context, in *CompanyProfile, opts ...grpc.CallOption) (*CompanyProfile, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CompanyProfile)
+	err := c.cc.Invoke(ctx, CompanyService_SaveCompanyProfile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CompanyServiceServer is the server API for CompanyService service.
+// All implementations must embed UnimplementedCompanyServiceServer
+// for forward compatibility.
+type CompanyServiceServer interface {
+	// Any signed-in user, and other services (Sales prints it on invoices).
+	GetCompanyProfile(context.Context, *emptypb.Empty) (*CompanyProfile, error)
+	// finance.approve.
+	SaveCompanyProfile(context.Context, *CompanyProfile) (*CompanyProfile, error)
+	mustEmbedUnimplementedCompanyServiceServer()
+}
+
+// UnimplementedCompanyServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedCompanyServiceServer struct{}
+
+func (UnimplementedCompanyServiceServer) GetCompanyProfile(context.Context, *emptypb.Empty) (*CompanyProfile, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetCompanyProfile not implemented")
+}
+func (UnimplementedCompanyServiceServer) SaveCompanyProfile(context.Context, *CompanyProfile) (*CompanyProfile, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveCompanyProfile not implemented")
+}
+func (UnimplementedCompanyServiceServer) mustEmbedUnimplementedCompanyServiceServer() {}
+func (UnimplementedCompanyServiceServer) testEmbeddedByValue()                        {}
+
+// UnsafeCompanyServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to CompanyServiceServer will
+// result in compilation errors.
+type UnsafeCompanyServiceServer interface {
+	mustEmbedUnimplementedCompanyServiceServer()
+}
+
+func RegisterCompanyServiceServer(s grpc.ServiceRegistrar, srv CompanyServiceServer) {
+	// If the following call panics, it indicates UnimplementedCompanyServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&CompanyService_ServiceDesc, srv)
+}
+
+func _CompanyService_GetCompanyProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CompanyServiceServer).GetCompanyProfile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CompanyService_GetCompanyProfile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CompanyServiceServer).GetCompanyProfile(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CompanyService_SaveCompanyProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CompanyProfile)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CompanyServiceServer).SaveCompanyProfile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CompanyService_SaveCompanyProfile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CompanyServiceServer).SaveCompanyProfile(ctx, req.(*CompanyProfile))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// CompanyService_ServiceDesc is the grpc.ServiceDesc for CompanyService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var CompanyService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "white.finance.v1.CompanyService",
+	HandlerType: (*CompanyServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetCompanyProfile",
+			Handler:    _CompanyService_GetCompanyProfile_Handler,
+		},
+		{
+			MethodName: "SaveCompanyProfile",
+			Handler:    _CompanyService_SaveCompanyProfile_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

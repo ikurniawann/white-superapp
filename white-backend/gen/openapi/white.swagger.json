@@ -40,6 +40,9 @@
       "name": "ReportService"
     },
     {
+      "name": "PortalService"
+    },
+    {
       "name": "AccountService"
     },
     {
@@ -81,11 +84,18 @@
       "description": "Projects a client's transactions are grouped under."
     },
     {
+      "name": "PeriodEndService",
+      "description": "Period-end work: recognition schedules, write-offs, tax payments, VAT offset and\nthe separation of duties switch. finance.approve for every change."
+    },
+    {
       "name": "AdvanceService",
       "description": "Money paid or received before the invoice. finance.approve for every change."
     },
     {
       "name": "AnalysisService"
+    },
+    {
+      "name": "CompanyService"
     },
     {
       "name": "EmployeeService"
@@ -119,6 +129,12 @@
     },
     {
       "name": "HrReportService"
+    },
+    {
+      "name": "TrainingService"
+    },
+    {
+      "name": "TimesheetService"
     },
     {
       "name": "AuthService"
@@ -171,6 +187,9 @@
     },
     {
       "name": "ImprovementService"
+    },
+    {
+      "name": "OkrService"
     },
     {
       "name": "MediaService"
@@ -3690,7 +3709,7 @@
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/v1AssetDetail"
+              "$ref": "#/definitions/whiteContentV1AssetDetail"
             }
           }
         },
@@ -3722,7 +3741,7 @@
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/v1AssetDetail"
+              "$ref": "#/definitions/whiteContentV1AssetDetail"
             }
           }
         },
@@ -3779,7 +3798,7 @@
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/v1AssetDetail"
+              "$ref": "#/definitions/whiteContentV1AssetDetail"
             }
           }
         },
@@ -3856,7 +3875,7 @@
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/v1AssetDetail"
+              "$ref": "#/definitions/whiteContentV1AssetDetail"
             }
           }
         },
@@ -5421,6 +5440,38 @@
         ]
       }
     },
+    "/v1/finance/advance-refunds/{id}:void": {
+      "post": {
+        "operationId": "AdvanceService_VoidAdvanceRefund",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Advance"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AdvanceServiceVoidAdvanceRefundBody"
+            }
+          }
+        ],
+        "tags": [
+          "AdvanceService"
+        ]
+      }
+    },
     "/v1/finance/advances": {
       "get": {
         "operationId": "AdvanceService_ListAdvances",
@@ -5493,6 +5544,38 @@
             "required": true,
             "schema": {
               "$ref": "#/definitions/AdvanceServiceApplyAdvanceBody"
+            }
+          }
+        ],
+        "tags": [
+          "AdvanceService"
+        ]
+      }
+    },
+    "/v1/finance/advances/{id}:refund": {
+      "post": {
+        "operationId": "AdvanceService_RefundAdvance",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Advance"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AdvanceServiceRefundAdvanceBody"
             }
           }
         ],
@@ -5889,6 +5972,39 @@
         ],
         "tags": [
           "PayableService"
+        ]
+      }
+    },
+    "/v1/finance/ap/invoices/{invoiceId}:match-po": {
+      "post": {
+        "operationId": "PeriodEndService_MatchInvoiceToPo",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "type": "object",
+              "properties": {}
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "invoiceId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PeriodEndServiceMatchInvoiceToPoBody"
+            }
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
         ]
       }
     },
@@ -6368,6 +6484,62 @@
         ]
       }
     },
+    "/v1/finance/audit-trail": {
+      "get": {
+        "operationId": "PeriodEndService_ListAuditTrail",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListAuditTrailResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "result",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
+        ]
+      }
+    },
     "/v1/finance/budgets/{year}": {
       "get": {
         "operationId": "ReportService_GetBudgetYear",
@@ -6719,6 +6891,88 @@
         ],
         "tags": [
           "TaxSetupService"
+        ]
+      }
+    },
+    "/v1/finance/company-profile": {
+      "get": {
+        "summary": "Any signed-in user, and other services (Sales prints it on invoices).",
+        "operationId": "CompanyService_GetCompanyProfile",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CompanyProfile"
+            }
+          }
+        },
+        "tags": [
+          "CompanyService"
+        ]
+      },
+      "put": {
+        "summary": "finance.approve.",
+        "operationId": "CompanyService_SaveCompanyProfile",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CompanyProfile"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CompanyProfile"
+            }
+          }
+        ],
+        "tags": [
+          "CompanyService"
+        ]
+      }
+    },
+    "/v1/finance/control-settings": {
+      "get": {
+        "operationId": "PeriodEndService_GetControlSettings",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ControlSettings"
+            }
+          }
+        },
+        "tags": [
+          "PeriodEndService"
+        ]
+      },
+      "put": {
+        "operationId": "PeriodEndService_SetControlSettings",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ControlSettings"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1ControlSettings"
+            }
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
         ]
       }
     },
@@ -7086,6 +7340,104 @@
         ],
         "tags": [
           "ReportService"
+        ]
+      }
+    },
+    "/v1/finance/deferrals": {
+      "get": {
+        "operationId": "PeriodEndService_ListDeferrals",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListDeferralsResponse"
+            }
+          }
+        },
+        "tags": [
+          "PeriodEndService"
+        ]
+      },
+      "post": {
+        "operationId": "PeriodEndService_CreateDeferral",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Deferral"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1Deferral"
+            }
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
+        ]
+      }
+    },
+    "/v1/finance/deferrals/{id}": {
+      "delete": {
+        "operationId": "PeriodEndService_DeleteDeferral",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "type": "object",
+              "properties": {}
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
+        ]
+      }
+    },
+    "/v1/finance/deferrals/{id}:active": {
+      "post": {
+        "operationId": "PeriodEndService_SetDeferralActive",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "type": "object",
+              "properties": {}
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PeriodEndServiceSetDeferralActiveBody"
+            }
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
         ]
       }
     },
@@ -7867,6 +8219,97 @@
         ]
       }
     },
+    "/v1/finance/fixed-assets/{id}:dispose": {
+      "post": {
+        "operationId": "PeriodEndService_DisposeFixedAsset",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1FixedAsset"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PeriodEndServiceDisposeFixedAssetBody"
+            }
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
+        ]
+      }
+    },
+    "/v1/finance/goods-receipts": {
+      "post": {
+        "operationId": "PeriodEndService_ReceiveGoods",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GoodsReceipt"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1GoodsReceipt"
+            }
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
+        ]
+      }
+    },
+    "/v1/finance/goods-receipts/{id}:void": {
+      "post": {
+        "operationId": "PeriodEndService_VoidGoodsReceipt",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "type": "object",
+              "properties": {}
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PeriodEndServiceVoidGoodsReceiptBody"
+            }
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
+        ]
+      }
+    },
     "/v1/finance/invoices/{invoiceId}:credit-note": {
       "post": {
         "summary": "finance.approve. Reverses part or all of a posted invoice's journal and\nlowers what the party owes.",
@@ -7897,6 +8340,38 @@
         ],
         "tags": [
           "TaxSetupService"
+        ]
+      }
+    },
+    "/v1/finance/invoices/{invoiceId}:write-off": {
+      "post": {
+        "operationId": "PeriodEndService_WriteOffInvoice",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/whiteFinanceV1Invoice"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "invoiceId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PeriodEndServiceWriteOffInvoiceBody"
+            }
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
         ]
       }
     },
@@ -8110,6 +8585,38 @@
         ],
         "tags": [
           "JournalService"
+        ]
+      }
+    },
+    "/v1/finance/journal-entries/{id}:reverse": {
+      "post": {
+        "operationId": "PeriodEndService_ReverseJournalEntry",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1JournalEntry"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PeriodEndServiceReverseJournalEntryBody"
+            }
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
         ]
       }
     },
@@ -8367,6 +8874,22 @@
         ]
       }
     },
+    "/v1/finance/po-matches": {
+      "get": {
+        "operationId": "PeriodEndService_ListPoMatches",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListPoMatchesResponse"
+            }
+          }
+        },
+        "tags": [
+          "PeriodEndService"
+        ]
+      }
+    },
     "/v1/finance/posting-logs": {
       "get": {
         "summary": "Results of automatic posting from payroll, sales and reimbursements.",
@@ -8427,6 +8950,118 @@
         ],
         "tags": [
           "JournalService"
+        ]
+      }
+    },
+    "/v1/finance/project-allocations": {
+      "get": {
+        "operationId": "PeriodEndService_ListProjectAllocations",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListProjectAllocationsResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "clientName",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
+        ]
+      },
+      "post": {
+        "operationId": "PeriodEndService_CreateProjectAllocation",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListProjectAllocationsResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1ProjectAllocation"
+            }
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
+        ]
+      }
+    },
+    "/v1/finance/project-allocations/{id}": {
+      "delete": {
+        "operationId": "PeriodEndService_DeleteProjectAllocation",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "type": "object",
+              "properties": {}
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
+        ]
+      }
+    },
+    "/v1/finance/project-allocations:from-timesheet": {
+      "post": {
+        "summary": "Replaces the month's timesheet allocations with the payroll cost HR\nspread over projects by approved hours. Manual allocations stay.",
+        "operationId": "PeriodEndService_AllocateFromTimesheet",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AllocateFromTimesheetResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1AllocateFromTimesheetRequest"
+            }
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
         ]
       }
     },
@@ -9545,6 +10180,62 @@
         ]
       }
     },
+    "/v1/finance/reports/audit-trail-export": {
+      "get": {
+        "operationId": "PeriodEndService_ExportAuditTrail",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1TaxExportFile"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "result",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
+        ]
+      }
+    },
     "/v1/finance/reports/balance-sheet": {
       "get": {
         "operationId": "ReportService_GetBalanceSheet",
@@ -10017,6 +10708,22 @@
         ]
       }
     },
+    "/v1/finance/sales-reversals": {
+      "get": {
+        "operationId": "PeriodEndService_ListSalesReversals",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListSalesReversalsResponse"
+            }
+          }
+        },
+        "tags": [
+          "PeriodEndService"
+        ]
+      }
+    },
     "/v1/finance/schedules:run": {
       "post": {
         "summary": "Posts everything due now; the daily tick does the same.",
@@ -10117,6 +10824,128 @@
         ],
         "tags": [
           "TaxSetupService"
+        ]
+      }
+    },
+    "/v1/finance/tax-positions": {
+      "get": {
+        "operationId": "PeriodEndService_ListTaxPositions",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListTaxPositionsResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "asOf",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
+        ]
+      }
+    },
+    "/v1/finance/tax-remittances": {
+      "get": {
+        "operationId": "PeriodEndService_ListTaxRemittances",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListTaxRemittancesResponse"
+            }
+          }
+        },
+        "tags": [
+          "PeriodEndService"
+        ]
+      },
+      "post": {
+        "operationId": "PeriodEndService_RemitTax",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1TaxRemittance"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1TaxRemittance"
+            }
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
+        ]
+      }
+    },
+    "/v1/finance/tax-remittances/{id}:void": {
+      "post": {
+        "operationId": "PeriodEndService_VoidTaxRemittance",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1TaxRemittance"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PeriodEndServiceVoidTaxRemittanceBody"
+            }
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
+        ]
+      }
+    },
+    "/v1/finance/vat-closings": {
+      "post": {
+        "operationId": "PeriodEndService_CloseVat",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1VatClosing"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CloseVatRequest"
+            }
+          }
+        ],
+        "tags": [
+          "PeriodEndService"
         ]
       }
     },
@@ -10322,6 +11151,156 @@
         ],
         "tags": [
           "AnnouncementService"
+        ]
+      }
+    },
+    "/v1/hr/assets": {
+      "get": {
+        "summary": "hr.read sees every asset; others see what they hold.",
+        "operationId": "AssetService_ListAssets",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListAssetsResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "AssetService"
+        ]
+      },
+      "post": {
+        "summary": "hr.write. Empty id creates.",
+        "operationId": "AssetService_SaveAsset",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/whiteHrV1Asset"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1SaveAssetRequest"
+            }
+          }
+        ],
+        "tags": [
+          "AssetService"
+        ]
+      }
+    },
+    "/v1/hr/assets/{id}": {
+      "get": {
+        "operationId": "AssetService_GetAsset",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/whiteHrV1AssetDetail"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "AssetService"
+        ]
+      }
+    },
+    "/v1/hr/assets/{id}:assign": {
+      "post": {
+        "operationId": "AssetService_AssignAsset",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/whiteHrV1Asset"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AssetServiceAssignAssetBody"
+            }
+          }
+        ],
+        "tags": [
+          "AssetService"
+        ]
+      }
+    },
+    "/v1/hr/assets/{id}:return": {
+      "post": {
+        "operationId": "AssetService_ReturnAsset",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/whiteHrV1Asset"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AssetServiceReturnAssetBody"
+            }
+          }
+        ],
+        "tags": [
+          "AssetService"
         ]
       }
     },
@@ -14025,6 +15004,328 @@
         ]
       }
     },
+    "/v1/hr/timesheet": {
+      "get": {
+        "summary": "hr.read sees everyone (empty employee_id); others see their own.",
+        "operationId": "TimesheetService_ListTimesheet",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListTimesheetResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "TimesheetService"
+        ]
+      },
+      "post": {
+        "summary": "self.service, own entries only. Empty id creates; an edit returns it to draft.",
+        "operationId": "TimesheetService_SaveTimesheetEntry",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1TimesheetEntry"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1SaveTimesheetEntryRequest"
+            }
+          }
+        ],
+        "tags": [
+          "TimesheetService"
+        ]
+      }
+    },
+    "/v1/hr/timesheet/{id}": {
+      "delete": {
+        "operationId": "TimesheetService_DeleteTimesheetEntry",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "type": "object",
+              "properties": {}
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "TimesheetService"
+        ]
+      }
+    },
+    "/v1/hr/timesheet:decide": {
+      "post": {
+        "summary": "hr.approve; never one's own entries.",
+        "operationId": "TimesheetService_DecideTimesheet",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1TimesheetCount"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1DecideTimesheetRequest"
+            }
+          }
+        ],
+        "tags": [
+          "TimesheetService"
+        ]
+      }
+    },
+    "/v1/hr/timesheet:submit": {
+      "post": {
+        "summary": "Sends the caller's draft and rejected entries in the range for approval.",
+        "operationId": "TimesheetService_SubmitTimesheet",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1TimesheetCount"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1SubmitTimesheetRequest"
+            }
+          }
+        ],
+        "tags": [
+          "TimesheetService"
+        ]
+      }
+    },
+    "/v1/hr/trainings": {
+      "get": {
+        "summary": "hr.read sees every training; others see the ones they joined.",
+        "operationId": "TrainingService_ListTrainings",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListTrainingsResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          }
+        ],
+        "tags": [
+          "TrainingService"
+        ]
+      },
+      "post": {
+        "summary": "hr.write. Empty id creates.",
+        "operationId": "TrainingService_SaveTraining",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Training"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1Training"
+            }
+          }
+        ],
+        "tags": [
+          "TrainingService"
+        ]
+      }
+    },
+    "/v1/hr/trainings/{id}": {
+      "get": {
+        "operationId": "TrainingService_GetTraining",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1TrainingDetail"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "TrainingService"
+        ]
+      },
+      "delete": {
+        "operationId": "TrainingService_DeleteTraining",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "type": "object",
+              "properties": {}
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "TrainingService"
+        ]
+      }
+    },
+    "/v1/hr/trainings/{id}/participants": {
+      "put": {
+        "summary": "Replaces the participant list; recorded results of people who stay are kept.",
+        "operationId": "TrainingService_SetTrainingParticipants",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1TrainingDetail"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/TrainingServiceSetTrainingParticipantsBody"
+            }
+          }
+        ],
+        "tags": [
+          "TrainingService"
+        ]
+      }
+    },
+    "/v1/hr/trainings/{id}/participants/{employeeId}:result": {
+      "post": {
+        "operationId": "TrainingService_RecordTrainingResult",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1TrainingDetail"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/TrainingServiceRecordTrainingResultBody"
+            }
+          }
+        ],
+        "tags": [
+          "TrainingService"
+        ]
+      }
+    },
     "/v1/integrations": {
       "get": {
         "operationId": "SettingsService_ListIntegrationStatuses",
@@ -14092,6 +15393,7 @@
               "DATAFORSEO",
               "APIFY",
               "OPENROUTER",
+              "RESEND",
               "GOOGLE_ADS",
               "TIKTOK_ADS",
               "SHOPEE",
@@ -14126,6 +15428,7 @@
               "DATAFORSEO",
               "APIFY",
               "OPENROUTER",
+              "RESEND",
               "GOOGLE_ADS",
               "TIKTOK_ADS",
               "SHOPEE",
@@ -16162,6 +17465,188 @@
         ]
       }
     },
+    "/v1/performance/okr": {
+      "get": {
+        "summary": "Everyone signed in sees the whole board for a period (YYYY-Qn).",
+        "operationId": "OkrService_GetOkrBoard",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1OkrBoard"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "OkrService"
+        ]
+      }
+    },
+    "/v1/performance/okr/key-results": {
+      "post": {
+        "operationId": "OkrService_SaveKeyResult",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1KeyResult"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1SaveKeyResultRequest"
+            }
+          }
+        ],
+        "tags": [
+          "OkrService"
+        ]
+      }
+    },
+    "/v1/performance/okr/key-results/{id}": {
+      "delete": {
+        "operationId": "OkrService_DeleteKeyResult",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/whitePerformanceV1MessageResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "OkrService"
+        ]
+      }
+    },
+    "/v1/performance/okr/key-results/{id}/check-ins": {
+      "get": {
+        "operationId": "OkrService_ListCheckins",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListCheckinsResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "OkrService"
+        ]
+      }
+    },
+    "/v1/performance/okr/key-results/{id}:check-in": {
+      "post": {
+        "operationId": "OkrService_CheckInKeyResult",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1KeyResult"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OkrServiceCheckInKeyResultBody"
+            }
+          }
+        ],
+        "tags": [
+          "OkrService"
+        ]
+      }
+    },
+    "/v1/performance/okr/objectives": {
+      "post": {
+        "summary": "Company: hr.write. Department: hr.write or its head. Employee: the\nemployee, their leads or hr.write. Empty id creates.",
+        "operationId": "OkrService_SaveObjective",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Objective"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1SaveObjectiveRequest"
+            }
+          }
+        ],
+        "tags": [
+          "OkrService"
+        ]
+      }
+    },
+    "/v1/performance/okr/objectives/{id}": {
+      "delete": {
+        "operationId": "OkrService_DeleteObjective",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/whitePerformanceV1MessageResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "OkrService"
+        ]
+      }
+    },
     "/v1/performance/recaps/daily/history": {
       "get": {
         "operationId": "RecapService_ListDailyRecapHistory",
@@ -17138,6 +18623,79 @@
         ]
       }
     },
+    "/v1/public/content/portal/{slug}/items/{itemId}:decide": {
+      "post": {
+        "summary": "Public. Approve, or send back to revision with a note.",
+        "operationId": "PortalService_DecideContent",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "type": "object",
+              "properties": {}
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PortalServiceDecideContentBody"
+            }
+          }
+        ],
+        "tags": [
+          "PortalService"
+        ]
+      }
+    },
+    "/v1/public/content/portal/{slug}:review": {
+      "post": {
+        "summary": "Public. Items waiting for review; the share page must be enabled,\nprotected by a PIN and unlocked (`unlock_token` is the share cookie).",
+        "operationId": "PortalService_GetContentReview",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ContentReview"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PortalServiceGetContentReviewBody"
+            }
+          }
+        ],
+        "tags": [
+          "PortalService"
+        ]
+      }
+    },
     "/v1/public/sales/chat": {
       "post": {
         "summary": "Public website chat widget (no auth, rate limited per IP).",
@@ -17428,6 +18986,78 @@
         ],
         "tags": [
           "OnboardingService"
+        ]
+      }
+    },
+    "/v1/public/sales/portal/{slug}/invoices/{invoiceId}/proofs": {
+      "post": {
+        "summary": "Public. PDF, PNG, JPG or WEBP up to 15 MB; Finance approves it before\nanything posts.",
+        "operationId": "PortalService_SubmitPaymentProof",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PaymentProof"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "invoiceId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PortalServiceSubmitPaymentProofBody"
+            }
+          }
+        ],
+        "tags": [
+          "PortalService"
+        ]
+      }
+    },
+    "/v1/public/sales/portal/{slug}:view": {
+      "post": {
+        "summary": "Public. `unlock_token` is the share cookie; the page must be enabled and\nprotected by a PIN. POST keeps the token out of URLs and logs.",
+        "operationId": "PortalService_GetPortal",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Portal"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PortalServiceGetPortalBody"
+            }
+          }
+        ],
+        "tags": [
+          "PortalService"
         ]
       }
     },
@@ -22354,6 +23984,97 @@
         ]
       }
     },
+    "/v1/sales/payment-proofs": {
+      "get": {
+        "summary": "Sales or finance writers.",
+        "operationId": "PortalService_ListPaymentProofs",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListPaymentProofsResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "description": "Empty lists every status.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "PortalService"
+        ]
+      }
+    },
+    "/v1/sales/payment-proofs/{id}:approve": {
+      "post": {
+        "summary": "Records the payment (published to Finance) and links it to the proof.",
+        "operationId": "PortalService_ApprovePaymentProof",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PaymentProof"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PortalServiceApprovePaymentProofBody"
+            }
+          }
+        ],
+        "tags": [
+          "PortalService"
+        ]
+      }
+    },
+    "/v1/sales/payment-proofs/{id}:reject": {
+      "post": {
+        "operationId": "PortalService_RejectPaymentProof",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PaymentProof"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PortalServiceRejectPaymentProofBody"
+            }
+          }
+        ],
+        "tags": [
+          "PortalService"
+        ]
+      }
+    },
     "/v1/sales/payments/{id}": {
       "delete": {
         "operationId": "BillingService_DeletePayment",
@@ -23480,10 +25201,49 @@
         }
       }
     },
+    "AdvanceServiceRefundAdvanceBody": {
+      "type": "object",
+      "properties": {
+        "refundDate": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "cashAccountId": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
     "AdvanceServiceVoidAdvanceBody": {
       "type": "object",
       "properties": {
         "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "AdvanceServiceVoidAdvanceRefundBody": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "AssetServiceAssignAssetBody": {
+      "type": "object",
+      "properties": {
+        "employeeId": {
+          "type": "string"
+        },
+        "assignedOn": {
+          "type": "string"
+        },
+        "condition": {
           "type": "string"
         }
       }
@@ -23529,6 +25289,17 @@
       "type": "object",
       "properties": {
         "name": {
+          "type": "string"
+        }
+      }
+    },
+    "AssetServiceReturnAssetBody": {
+      "type": "object",
+      "properties": {
+        "returnedOn": {
+          "type": "string"
+        },
+        "condition": {
           "type": "string"
         }
       }
@@ -23677,6 +25448,16 @@
           "type": "string"
         },
         "note": {
+          "type": "string"
+        },
+        "bankFee": {
+          "type": "string",
+          "description": "Parts of amount that never reached the bank. Finance books them."
+        },
+        "withheld": {
+          "type": "string"
+        },
+        "withheldTaxCode": {
           "type": "string"
         }
       }
@@ -24935,6 +26716,22 @@
         }
       }
     },
+    "OkrServiceCheckInKeyResultBody": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "format": "double"
+        },
+        "confidence": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
     "OnboardingServiceCreateMarketingClientBody": {
       "type": "object",
       "properties": {
@@ -25093,6 +26890,90 @@
         "sortOrder": {
           "type": "integer",
           "format": "int32"
+        }
+      }
+    },
+    "PeriodEndServiceDisposeFixedAssetBody": {
+      "type": "object",
+      "properties": {
+        "disposalDate": {
+          "type": "string"
+        },
+        "assetAccountId": {
+          "type": "string"
+        },
+        "cashAccountId": {
+          "type": "string"
+        },
+        "gainLossAccountId": {
+          "type": "string"
+        },
+        "proceeds": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "PeriodEndServiceMatchInvoiceToPoBody": {
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string"
+        }
+      }
+    },
+    "PeriodEndServiceReverseJournalEntryBody": {
+      "type": "object",
+      "properties": {
+        "reversalDate": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "PeriodEndServiceSetDeferralActiveBody": {
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PeriodEndServiceVoidGoodsReceiptBody": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "PeriodEndServiceVoidTaxRemittanceBody": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "PeriodEndServiceWriteOffInvoiceBody": {
+      "type": "object",
+      "properties": {
+        "writeOffDate": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string",
+          "description": "Empty writes off all that is outstanding."
+        },
+        "expenseAccountId": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
         }
       }
     },
@@ -25272,6 +27153,97 @@
         "brief": {
           "$ref": "#/definitions/v1PlanBrief",
           "description": "Present: replace the whole brief."
+        }
+      }
+    },
+    "PortalServiceApprovePaymentProofBody": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "string",
+          "description": "Empty keeps what the client entered; set them to match the bank statement."
+        },
+        "paidOn": {
+          "type": "string"
+        },
+        "bankFee": {
+          "type": "string"
+        },
+        "withheld": {
+          "type": "string"
+        },
+        "withheldTaxCode": {
+          "type": "string"
+        }
+      }
+    },
+    "PortalServiceDecideContentBody": {
+      "type": "object",
+      "properties": {
+        "unlockToken": {
+          "type": "string"
+        },
+        "approve": {
+          "type": "boolean"
+        },
+        "signerName": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string",
+          "description": "Required when sending back."
+        }
+      }
+    },
+    "PortalServiceGetContentReviewBody": {
+      "type": "object",
+      "properties": {
+        "unlockToken": {
+          "type": "string"
+        }
+      }
+    },
+    "PortalServiceGetPortalBody": {
+      "type": "object",
+      "properties": {
+        "unlockToken": {
+          "type": "string"
+        }
+      }
+    },
+    "PortalServiceRejectPaymentProofBody": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "PortalServiceSubmitPaymentProofBody": {
+      "type": "object",
+      "properties": {
+        "unlockToken": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "paidOn": {
+          "type": "string",
+          "title": "YYYY-MM-DD"
+        },
+        "payerName": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "fileName": {
+          "type": "string"
+        },
+        "data": {
+          "type": "string",
+          "format": "byte"
         }
       }
     },
@@ -26222,6 +28194,35 @@
         },
         "reason": {
           "type": "string"
+        },
+        "advanceAccountId": {
+          "type": "string",
+          "description": "Holds the share of the note above the outstanding amount."
+        }
+      }
+    },
+    "TrainingServiceRecordTrainingResultBody": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "score": {
+          "type": "string"
+        },
+        "certificate": {
+          "type": "string"
+        }
+      }
+    },
+    "TrainingServiceSetTrainingParticipantsBody": {
+      "type": "object",
+      "properties": {
+        "employeeIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -27230,6 +29231,20 @@
         },
         "voidReason": {
           "type": "string"
+        },
+        "refunded": {
+          "type": "string"
+        },
+        "refunds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1AdvanceRefund"
+          }
+        },
+        "sourcePaymentId": {
+          "type": "string",
+          "description": "The payment or credit note whose journal carries this advance. Voiding that\ndocument voids the advance."
         }
       }
     },
@@ -27258,6 +29273,39 @@
           "type": "string"
         },
         "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "v1AdvanceRefund": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "refundNo": {
+          "type": "string"
+        },
+        "refundDate": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "cashAccountName": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "description": "POSTED or VOID."
+        },
+        "journalEntryId": {
+          "type": "string"
+        },
+        "voidReason": {
           "type": "string"
         }
       }
@@ -27474,6 +29522,34 @@
         "answeredAt": {
           "type": "string",
           "format": "date-time"
+        }
+      }
+    },
+    "v1AllocateFromTimesheetRequest": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "title": "YYYY-MM"
+        }
+      }
+    },
+    "v1AllocateFromTimesheetResponse": {
+      "type": "object",
+      "properties": {
+        "allocations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ProjectAllocation"
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "HR projects without a Finance tag."
         }
       }
     },
@@ -27875,68 +29951,26 @@
         }
       }
     },
-    "v1Asset": {
+    "v1AssetAssignment": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string"
         },
-        "clientId": {
+        "employee": {
+          "$ref": "#/definitions/v1EmployeeRef"
+        },
+        "assignedOn": {
           "type": "string"
         },
-        "folderId": {
+        "returnedOn": {
           "type": "string"
         },
-        "kind": {
-          "$ref": "#/definitions/v1AssetKind"
-        },
-        "name": {
+        "conditionOut": {
           "type": "string"
         },
-        "description": {
+        "conditionIn": {
           "type": "string"
-        },
-        "tags": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "currentVersion": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "current": {
-          "$ref": "#/definitions/v1AssetVersion"
-        },
-        "createdBy": {
-          "type": "string"
-        },
-        "updatedBy": {
-          "type": "string"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      }
-    },
-    "v1AssetDetail": {
-      "type": "object",
-      "properties": {
-        "asset": {
-          "$ref": "#/definitions/v1Asset"
-        },
-        "versions": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "$ref": "#/definitions/v1AssetVersion"
-          }
         }
       }
     },
@@ -28287,6 +30321,44 @@
             "type": "object",
             "$ref": "#/definitions/v1CodeCount"
           }
+        }
+      }
+    },
+    "v1AuditEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        },
+        "actorId": {
+          "type": "string"
+        },
+        "actorName": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "docId": {
+          "type": "string"
+        },
+        "docNo": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "request": {
+          "type": "string"
+        },
+        "response": {
+          "type": "string"
         }
       }
     },
@@ -30220,6 +32292,14 @@
         }
       }
     },
+    "v1CloseVatRequest": {
+      "type": "object",
+      "properties": {
+        "period": {
+          "type": "string"
+        }
+      }
+    },
     "v1CodeCount": {
       "type": "object",
       "properties": {
@@ -30229,6 +32309,39 @@
         "count": {
           "type": "integer",
           "format": "int32"
+        }
+      }
+    },
+    "v1CompanyProfile": {
+      "type": "object",
+      "properties": {
+        "legalName": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "npwp": {
+          "type": "string"
+        },
+        "bankName": {
+          "type": "string"
+        },
+        "bankAccountNo": {
+          "type": "string"
+        },
+        "bankAccountName": {
+          "type": "string"
+        },
+        "bankLine": {
+          "type": "string",
+          "description": "Read only: the transfer instruction built from the bank fields."
         }
       }
     },
@@ -30772,6 +32885,18 @@
         }
       }
     },
+    "v1ContentReview": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PortalItem"
+          }
+        }
+      }
+    },
     "v1ContractActionResult": {
       "type": "object",
       "properties": {
@@ -30848,6 +32973,14 @@
             "type": "string"
           },
           "description": "Placeholders the body uses that the renderer does not know."
+        }
+      }
+    },
+    "v1ControlSettings": {
+      "type": "object",
+      "properties": {
+        "separateApprover": {
+          "type": "boolean"
         }
       }
     },
@@ -33065,6 +35198,23 @@
         }
       }
     },
+    "v1DecideTimesheetRequest": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "approve": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
     "v1DeckOptions": {
       "type": "object",
       "properties": {
@@ -33079,6 +35229,64 @@
           "type": "boolean"
         },
         "extraNotes": {
+          "type": "string"
+        }
+      }
+    },
+    "v1Deferral": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "partyName": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "deferredAccountId": {
+          "type": "string"
+        },
+        "deferredAccountName": {
+          "type": "string"
+        },
+        "targetAccountId": {
+          "type": "string"
+        },
+        "targetAccountName": {
+          "type": "string"
+        },
+        "tagId": {
+          "type": "string"
+        },
+        "startDate": {
+          "type": "string"
+        },
+        "months": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "postedMonths": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "recognized": {
+          "type": "string"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "lastError": {
           "type": "string"
         }
       }
@@ -35241,6 +37449,12 @@
         },
         "lastError": {
           "type": "string"
+        },
+        "disposedOn": {
+          "type": "string"
+        },
+        "disposalProceeds": {
+          "type": "string"
         }
       }
     },
@@ -35806,6 +38020,35 @@
         },
         "hasFinal": {
           "type": "boolean"
+        }
+      }
+    },
+    "v1GoodsReceipt": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "receiptNo": {
+          "type": "string"
+        },
+        "documentId": {
+          "type": "string"
+        },
+        "receiptDate": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "voidReason": {
+          "type": "string"
         }
       }
     },
@@ -37442,13 +39685,14 @@
         "DATAFORSEO",
         "APIFY",
         "OPENROUTER",
+        "RESEND",
         "GOOGLE_ADS",
         "TIKTOK_ADS",
         "SHOPEE",
         "TIKTOK"
       ],
       "default": "INTEGRATION_KEY_UNSPECIFIED",
-      "description": " - GOOGLE_ADS: Env: GOOGLE_ADS_DEVELOPER_TOKEN (secret), GOOGLE_ADS_LOGIN_CUSTOMER_ID (optional).\n - TIKTOK_ADS: Env: TIKTOK_ADS_APP_ID, TIKTOK_ADS_APP_SECRET.\n - SHOPEE: Env: SHOPEE_PARTNER_ID, SHOPEE_PARTNER_KEY.\n - TIKTOK: Content Posting app. Env: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET."
+      "description": " - RESEND: Email. public_id is the From address, e.g. \"Mixist <billing@mixist.id>\".\n - GOOGLE_ADS: Env: GOOGLE_ADS_DEVELOPER_TOKEN (secret), GOOGLE_ADS_LOGIN_CUSTOMER_ID (optional).\n - TIKTOK_ADS: Env: TIKTOK_ADS_APP_ID, TIKTOK_ADS_APP_SECRET.\n - SHOPEE: Env: SHOPEE_PARTNER_ID, SHOPEE_PARTNER_KEY.\n - TIKTOK: Content Posting app. Env: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET."
     },
     "v1IntegrationStatus": {
       "type": "object",
@@ -38513,6 +40757,53 @@
         }
       }
     },
+    "v1KeyResult": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "objectiveId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "metric": {
+          "type": "string",
+          "title": "number | percent | currency"
+        },
+        "startValue": {
+          "type": "number",
+          "format": "double"
+        },
+        "targetValue": {
+          "type": "number",
+          "format": "double"
+        },
+        "currentValue": {
+          "type": "number",
+          "format": "double"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "sortOrder": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "progress": {
+          "type": "number",
+          "format": "double",
+          "description": "0 to 1."
+        },
+        "confidence": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Last check-in, 1 to 10; 0 before any."
+        }
+      }
+    },
     "v1KeywordGap": {
       "type": "object",
       "properties": {
@@ -39275,6 +41566,18 @@
         }
       }
     },
+    "v1ListAssetsResponse": {
+      "type": "object",
+      "properties": {
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/whiteHrV1Asset"
+          }
+        }
+      }
+    },
     "v1ListAssignmentsResponse": {
       "type": "object",
       "properties": {
@@ -39311,6 +41614,22 @@
           "items": {
             "type": "object",
             "$ref": "#/definitions/v1AuditLog"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "v1ListAuditTrailResponse": {
+      "type": "object",
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1AuditEntry"
           }
         },
         "total": {
@@ -39426,6 +41745,18 @@
           "items": {
             "type": "object",
             "$ref": "#/definitions/v1ChargeType"
+          }
+        }
+      }
+    },
+    "v1ListCheckinsResponse": {
+      "type": "object",
+      "properties": {
+        "checkins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1OkrCheckin"
           }
         }
       }
@@ -39600,6 +41931,18 @@
         "total": {
           "type": "integer",
           "format": "int32"
+        }
+      }
+    },
+    "v1ListDeferralsResponse": {
+      "type": "object",
+      "properties": {
+        "deferrals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Deferral"
+          }
         }
       }
     },
@@ -40209,6 +42552,18 @@
         }
       }
     },
+    "v1ListPaymentProofsResponse": {
+      "type": "object",
+      "properties": {
+        "proofs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PaymentProof"
+          }
+        }
+      }
+    },
     "v1ListPayrollAdditionsResponse": {
       "type": "object",
       "properties": {
@@ -40293,6 +42648,18 @@
         }
       }
     },
+    "v1ListPoMatchesResponse": {
+      "type": "object",
+      "properties": {
+        "matches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PoMatch"
+          }
+        }
+      }
+    },
     "v1ListPoliciesResponse": {
       "type": "object",
       "properties": {
@@ -40369,6 +42736,18 @@
           "items": {
             "type": "object",
             "$ref": "#/definitions/v1ProctorEvent"
+          }
+        }
+      }
+    },
+    "v1ListProjectAllocationsResponse": {
+      "type": "object",
+      "properties": {
+        "allocations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ProjectAllocation"
           }
         }
       }
@@ -40523,6 +42902,18 @@
         }
       }
     },
+    "v1ListSalesReversalsResponse": {
+      "type": "object",
+      "properties": {
+        "reversals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1SalesReversal"
+          }
+        }
+      }
+    },
     "v1ListScorecardsResponse": {
       "type": "object",
       "properties": {
@@ -40666,6 +43057,30 @@
         }
       }
     },
+    "v1ListTaxPositionsResponse": {
+      "type": "object",
+      "properties": {
+        "positions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TaxPosition"
+          }
+        }
+      }
+    },
+    "v1ListTaxRemittancesResponse": {
+      "type": "object",
+      "properties": {
+        "remittances": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TaxRemittance"
+          }
+        }
+      }
+    },
     "v1ListTemplatesResponse": {
       "type": "object",
       "properties": {
@@ -40674,6 +43089,30 @@
           "items": {
             "type": "object",
             "$ref": "#/definitions/v1LogbookTemplate"
+          }
+        }
+      }
+    },
+    "v1ListTimesheetResponse": {
+      "type": "object",
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TimesheetEntry"
+          }
+        }
+      }
+    },
+    "v1ListTrainingsResponse": {
+      "type": "object",
+      "properties": {
+        "trainings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Training"
           }
         }
       }
@@ -42276,6 +44715,59 @@
         }
       }
     },
+    "v1Objective": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "period": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string",
+          "title": "company | department | employee"
+        },
+        "departmentId": {
+          "type": "string"
+        },
+        "employeeId": {
+          "type": "string"
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Department or employee name."
+        },
+        "parentId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "title": "active | done | cancelled"
+        },
+        "keyResults": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1KeyResult"
+          }
+        },
+        "progress": {
+          "type": "number",
+          "format": "double",
+          "description": "Average of the key results, 0 to 1."
+        },
+        "canEdit": {
+          "type": "boolean"
+        }
+      }
+    },
     "v1OccurrenceActionResponse": {
       "type": "object",
       "properties": {
@@ -42473,6 +44965,70 @@
         "expiresAt": {
           "type": "string",
           "format": "date-time"
+        }
+      }
+    },
+    "v1OkrBoard": {
+      "type": "object",
+      "properties": {
+        "objectives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Objective"
+          }
+        },
+        "canCompany": {
+          "type": "boolean",
+          "description": "Where the caller may add objectives."
+        },
+        "departments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1OkrOwner"
+          }
+        },
+        "employees": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1OkrOwner"
+          }
+        }
+      }
+    },
+    "v1OkrCheckin": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        },
+        "confidence": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "note": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "v1OkrOwner": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
         }
       }
     },
@@ -43336,6 +45892,54 @@
         }
       }
     },
+    "v1PaymentAdjustment": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "FEE, DISCOUNT or WITHHOLDING."
+        },
+        "accountId": {
+          "type": "string"
+        },
+        "accountName": {
+          "type": "string"
+        },
+        "taxCode": {
+          "type": "string"
+        },
+        "taxName": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "memo": {
+          "type": "string"
+        }
+      }
+    },
+    "v1PaymentAdjustmentInput": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "accountId": {
+          "type": "string"
+        },
+        "taxId": {
+          "type": "string",
+          "description": "Master tax code, for WITHHOLDING."
+        },
+        "amount": {
+          "type": "string"
+        },
+        "memo": {
+          "type": "string"
+        }
+      }
+    },
     "v1PaymentInput": {
       "type": "object",
       "properties": {
@@ -43361,6 +45965,72 @@
             "type": "object",
             "$ref": "#/definitions/v1AllocationInput"
           }
+        },
+        "adjustments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PaymentAdjustmentInput"
+          }
+        },
+        "excessAmount": {
+          "type": "string"
+        },
+        "excessAccountId": {
+          "type": "string"
+        }
+      }
+    },
+    "v1PaymentProof": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "invoiceId": {
+          "type": "string"
+        },
+        "invoiceNumber": {
+          "type": "string"
+        },
+        "dealId": {
+          "type": "string"
+        },
+        "clientName": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "paidOn": {
+          "type": "string"
+        },
+        "payerName": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "fileName": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "title": "PENDING | APPROVED | REJECTED"
+        },
+        "rejectReason": {
+          "type": "string"
+        },
+        "paymentId": {
+          "type": "string"
+        },
+        "decidedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
         }
       }
     },
@@ -44072,6 +46742,100 @@
         }
       }
     },
+    "v1PoInvoice": {
+      "type": "object",
+      "properties": {
+        "invoiceId": {
+          "type": "string"
+        },
+        "invoiceNo": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "subtotal": {
+          "type": "string"
+        }
+      }
+    },
+    "v1PoMatch": {
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string"
+        },
+        "number": {
+          "type": "string"
+        },
+        "partyName": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "ordered": {
+          "type": "string"
+        },
+        "received": {
+          "type": "string"
+        },
+        "billed": {
+          "type": "string"
+        },
+        "receipts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1GoodsReceipt"
+          }
+        },
+        "invoices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PoInvoice"
+          }
+        }
+      }
+    },
+    "v1Portal": {
+      "type": "object",
+      "properties": {
+        "clientId": {
+          "type": "string"
+        },
+        "clientName": {
+          "type": "string"
+        },
+        "invoices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/whiteSalesV1Invoice"
+          },
+          "description": "Issued invoices, newest first."
+        },
+        "contracts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PortalContract"
+          }
+        },
+        "proofs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PaymentProof"
+          }
+        },
+        "bankLine": {
+          "type": "string",
+          "description": "Where to transfer."
+        }
+      }
+    },
     "v1PortalActionResponse": {
       "type": "object",
       "properties": {
@@ -44079,6 +46843,52 @@
           "type": "string"
         },
         "message": {
+          "type": "string"
+        }
+      }
+    },
+    "v1PortalContract": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "contractNumber": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "title": "sent | signed | active | ended"
+        },
+        "startDate": {
+          "type": "string"
+        },
+        "endDate": {
+          "type": "string"
+        },
+        "signedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "signToken": {
+          "type": "string",
+          "description": "Opens /kontrak/{sign_token} to read or sign."
+        }
+      }
+    },
+    "v1PortalFile": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "fileName": {
+          "type": "string"
+        },
+        "mimeType": {
           "type": "string"
         }
       }
@@ -44101,6 +46911,50 @@
         },
         "instructions": {
           "type": "string"
+        }
+      }
+    },
+    "v1PortalItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "plannedDate": {
+          "type": "string",
+          "title": "YYYY-MM-DD"
+        },
+        "platform": {
+          "$ref": "#/definitions/v1SocialPlatform"
+        },
+        "format": {
+          "$ref": "#/definitions/v1ContentFormat"
+        },
+        "hook": {
+          "type": "string"
+        },
+        "caption": {
+          "type": "string"
+        },
+        "hashtags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "revisionRound": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PortalFile"
+          }
         }
       }
     },
@@ -44690,6 +47544,39 @@
         }
       }
     },
+    "v1ProjectAllocation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "tagId": {
+          "type": "string"
+        },
+        "tagName": {
+          "type": "string"
+        },
+        "clientName": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "title": "MANUAL | TIMESHEET"
+        }
+      }
+    },
     "v1ProjectProfit": {
       "type": "object",
       "properties": {
@@ -44738,6 +47625,10 @@
         },
         "profit": {
           "type": "string"
+        },
+        "allocated": {
+          "type": "string",
+          "description": "The part of cost a person assigned, negative on the untagged row."
         }
       }
     },
@@ -47555,6 +50446,32 @@
         }
       }
     },
+    "v1SalesReversal": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "docNo": {
+          "type": "string"
+        },
+        "partyName": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
     "v1SalesTarget": {
       "type": "object",
       "properties": {
@@ -47576,6 +50493,39 @@
         "saved": {
           "type": "integer",
           "format": "int32"
+        }
+      }
+    },
+    "v1SaveAssetRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "assetCode": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "serialNo": {
+          "type": "string"
+        },
+        "purchaseDate": {
+          "type": "string"
+        },
+        "purchaseValue": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "description": "available | repair | retired; empty keeps the state."
         }
       }
     },
@@ -47610,6 +50560,38 @@
         "weight": {
           "type": "number",
           "format": "double"
+        }
+      }
+    },
+    "v1SaveKeyResultRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "objectiveId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "metric": {
+          "type": "string"
+        },
+        "startValue": {
+          "type": "number",
+          "format": "double"
+        },
+        "targetValue": {
+          "type": "number",
+          "format": "double"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "sortOrder": {
+          "type": "integer",
+          "format": "int32"
         }
       }
     },
@@ -47673,6 +50655,38 @@
         }
       }
     },
+    "v1SaveObjectiveRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "period": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "departmentId": {
+          "type": "string"
+        },
+        "employeeId": {
+          "type": "string"
+        },
+        "parentId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      }
+    },
     "v1SavePostResponse": {
       "type": "object",
       "properties": {
@@ -47731,6 +50745,29 @@
             "type": "object",
             "$ref": "#/definitions/v1SalesTarget"
           }
+        }
+      }
+    },
+    "v1SaveTimesheetEntryRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "workDate": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "projectName": {
+          "type": "string"
+        },
+        "hours": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
         }
       }
     },
@@ -48034,7 +51071,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "$ref": "#/definitions/v1Asset"
+            "$ref": "#/definitions/whiteContentV1Asset"
           }
         }
       }
@@ -49194,6 +52231,17 @@
         }
       }
     },
+    "v1SubmitTimesheetRequest": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      }
+    },
     "v1SubsidiaryLedger": {
       "type": "object",
       "properties": {
@@ -49923,6 +52971,26 @@
         }
       }
     },
+    "v1TaxPosition": {
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "balance": {
+          "type": "string"
+        }
+      }
+    },
     "v1TaxRegister": {
       "type": "object",
       "properties": {
@@ -49984,6 +53052,53 @@
           "type": "string"
         },
         "amount": {
+          "type": "string"
+        }
+      }
+    },
+    "v1TaxRemittance": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "remitNo": {
+          "type": "string"
+        },
+        "period": {
+          "type": "string"
+        },
+        "remitDate": {
+          "type": "string"
+        },
+        "accountId": {
+          "type": "string"
+        },
+        "accountName": {
+          "type": "string"
+        },
+        "cashAccountId": {
+          "type": "string"
+        },
+        "cashAccountName": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "ntpn": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "journalEntryId": {
+          "type": "string"
+        },
+        "voidReason": {
           "type": "string"
         }
       }
@@ -50083,6 +53198,49 @@
         }
       }
     },
+    "v1TimesheetCount": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "v1TimesheetEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "employee": {
+          "$ref": "#/definitions/v1EmployeeRef"
+        },
+        "workDate": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Finance project tag; empty is internal work."
+        },
+        "projectName": {
+          "type": "string"
+        },
+        "hours": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "title": "draft | submitted | approved | rejected"
+        },
+        "rejectReason": {
+          "type": "string"
+        }
+      }
+    },
     "v1TodayShift": {
       "type": "object",
       "properties": {
@@ -50158,6 +53316,77 @@
           "description": "d0 (own domain), d1..d3 (top competitors by latest organic traffic)."
         },
         "label": {
+          "type": "string"
+        }
+      }
+    },
+    "v1Training": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "startDate": {
+          "type": "string"
+        },
+        "endDate": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "cost": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "title": "planned | done | cancelled"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "participantCount": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "v1TrainingDetail": {
+      "type": "object",
+      "properties": {
+        "training": {
+          "$ref": "#/definitions/v1Training"
+        },
+        "participants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TrainingParticipant"
+          }
+        }
+      }
+    },
+    "v1TrainingParticipant": {
+      "type": "object",
+      "properties": {
+        "employee": {
+          "$ref": "#/definitions/v1EmployeeRef"
+        },
+        "status": {
+          "type": "string",
+          "title": "registered | attended | absent"
+        },
+        "score": {
+          "type": "string",
+          "description": "Empty until scored."
+        },
+        "certificate": {
           "type": "string"
         }
       }
@@ -50331,6 +53560,23 @@
           "type": "string"
         },
         "content": {
+          "type": "string"
+        }
+      }
+    },
+    "v1VatClosing": {
+      "type": "object",
+      "properties": {
+        "offset": {
+          "type": "string"
+        },
+        "payable": {
+          "type": "string"
+        },
+        "compensation": {
+          "type": "string"
+        },
+        "journalEntryId": {
           "type": "string"
         }
       }
@@ -50705,6 +53951,71 @@
         },
         "error": {
           "type": "string"
+        }
+      }
+    },
+    "whiteContentV1Asset": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "clientId": {
+          "type": "string"
+        },
+        "folderId": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/v1AssetKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "currentVersion": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "current": {
+          "$ref": "#/definitions/v1AssetVersion"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "updatedBy": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "whiteContentV1AssetDetail": {
+      "type": "object",
+      "properties": {
+        "asset": {
+          "$ref": "#/definitions/whiteContentV1Asset"
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1AssetVersion"
+          }
         }
       }
     },
@@ -51326,6 +54637,68 @@
         "createdAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "adjustments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PaymentAdjustment"
+          }
+        },
+        "cashAmount": {
+          "type": "string"
+        }
+      }
+    },
+    "whiteHrV1Asset": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "assetCode": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "title": "laptop | phone | vehicle | furniture | other"
+        },
+        "serialNo": {
+          "type": "string"
+        },
+        "purchaseDate": {
+          "type": "string"
+        },
+        "purchaseValue": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "title": "available | assigned | repair | retired"
+        },
+        "holder": {
+          "$ref": "#/definitions/v1EmployeeRef"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "whiteHrV1AssetDetail": {
+      "type": "object",
+      "properties": {
+        "asset": {
+          "$ref": "#/definitions/whiteHrV1Asset"
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1AssetAssignment"
+          }
         }
       }
     },

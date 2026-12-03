@@ -53,7 +53,10 @@ func Spec() pkgapp.Spec {
 		Schema:     Schema,
 		Migrations: Migrations(),
 		Register:   register,
-		Worker:     worker,
+		Unary: func(d pkgapp.Deps) []grpc.UnaryServerInterceptor {
+			return []grpc.UnaryServerInterceptor{grpcapi.AuditInterceptor(postgres.NewStore(d.Pool), d.Logger)}
+		},
+		Worker: worker,
 	}
 }
 
@@ -93,10 +96,12 @@ func wire(d pkgapp.Deps) (*wiring, error) {
 		return nil, err
 	}
 	w.integrations = clients.NewIntegrations(integrationsConn)
+	hr := clients.NewHR(hrConn)
 	w.deps = app.Deps{
 		Store:          postgres.NewStore(d.Pool),
 		Identity:       clients.NewIdentity(identityConn),
-		HR:             clients.NewHR(hrConn),
+		HR:             hr,
+		Timesheet:      hr,
 		Storage:        storage.NewLocal(config.Env("FINANCE_UPLOAD_DIR", "")),
 		Insights:       openrouter.NewSource(w.integrations.Credentials, openrouter.Options{Endpoint: aichat.Endpoint(), Referer: config.Env("APP_BASE_URL", "")}),
 		Events:         d.Events,
@@ -132,13 +137,14 @@ func register(ctx context.Context, d pkgapp.Deps, s *grpc.Server) error {
 		Documents:      app.NewDocuments(w.deps),
 		TaxSetup:       app.NewTaxSetup(w.deps),
 		ProjectTags:    app.NewProjectTags(w.deps),
+		Company:        app.NewCompanyProfile(w.deps),
 	})
 	return nil
 }
 
 // Subjects the worker consumes.
 var subjects = []string{
-	events.HRPayrollPaid, events.SalesInvoiceIssued, events.SalesPaymentRecorded,
+	events.HRPayrollPaid, events.SalesInvoiceIssued, events.SalesPaymentRecorded, events.SalesPaymentDeleted, events.SalesInvoiceCancelled,
 	events.ERPTickDaily, events.UserDeleted, events.IntegrationUpdated,
 }
 
@@ -199,6 +205,7 @@ func (h *Handler) handle(ctx context.Context, msg events.Message) error {
 		results, err := h.autoPost.PayrollPaid(ctx, p)
 		if err == nil {
 			h.deps.Logger.Info("payroll journals", "run", p.RunID, "result", domain.Summarize(results...))
+			h.deps.AuditSystem(ctx, "PayrollPaid", p.RunID, p, domain.Summarize(results...))
 		}
 		return err
 	case events.SalesInvoiceIssued:
@@ -206,14 +213,40 @@ func (h *Handler) handle(ctx context.Context, msg events.Message) error {
 		if err := decode(msg, &p); err != nil {
 			return err
 		}
-		_, err := h.autoPost.SalesInvoiceIssued(ctx, p)
+		res, err := h.autoPost.SalesInvoiceIssued(ctx, p)
+		if err == nil && res != nil {
+			h.deps.AuditSystem(ctx, "SalesInvoiceIssued", res.ID, p, res.InvoiceNo)
+		}
 		return err
 	case events.SalesPaymentRecorded:
 		var p domain.SalesPaymentRecorded
 		if err := decode(msg, &p); err != nil {
 			return err
 		}
-		_, err := h.autoPost.SalesPaymentRecorded(ctx, p)
+		res, err := h.autoPost.SalesPaymentRecorded(ctx, p)
+		if err == nil && res != nil {
+			h.deps.AuditSystem(ctx, "SalesPaymentRecorded", res.Payment.ID, p, res.Note)
+		}
+		return err
+	case events.SalesPaymentDeleted:
+		var p domain.SalesPaymentDeleted
+		if err := decode(msg, &p); err != nil {
+			return err
+		}
+		err := h.autoPost.SalesPaymentDeleted(ctx, p)
+		if err == nil {
+			h.deps.AuditSystem(ctx, "SalesPaymentDeleted", p.PaymentID, p, "")
+		}
+		return err
+	case events.SalesInvoiceCancelled:
+		var p domain.SalesInvoiceCancelled
+		if err := decode(msg, &p); err != nil {
+			return err
+		}
+		err := h.autoPost.SalesInvoiceCancelled(ctx, p)
+		if err == nil {
+			h.deps.AuditSystem(ctx, "SalesInvoiceCancelled", p.InvoiceID, p, p.Reason)
+		}
 		return err
 	case events.ERPTickDaily:
 		var p events.TickPayload
@@ -223,6 +256,7 @@ func (h *Handler) handle(ctx context.Context, msg events.Message) error {
 		res, schedErr := h.schedules.RunDue(ctx)
 		if res.Posted+res.Failed > 0 {
 			h.deps.Logger.Info("finance schedules", "posted", res.Posted, "failed", res.Failed)
+			h.deps.AuditSystem(ctx, "RunSchedules", "", res, "")
 		}
 		n, err := h.reimb.RemindApprovers(ctx, p.RunAt)
 		if err == nil && n > 0 {

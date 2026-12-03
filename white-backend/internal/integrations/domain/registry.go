@@ -14,6 +14,8 @@ const (
 	KeyDataForSeo IntegrationKey = "DATAFORSEO"
 	KeyApify      IntegrationKey = "APIFY"
 	KeyOpenRouter IntegrationKey = "OPENROUTER"
+	// KeyResend sends email; the public half is the From address.
+	KeyResend IntegrationKey = "RESEND"
 	// Ad platforms: Google Ads reuses the Google OAuth client and adds a
 	// developer token; TikTok Ads (Marketing API) and Shopee (Open Platform)
 	// are their own apps.
@@ -26,7 +28,7 @@ const (
 )
 
 // IntegrationKeys is the wizard order.
-var IntegrationKeys = []IntegrationKey{KeyMeta, KeyGoogle, KeyDataForSeo, KeyApify, KeyOpenRouter, KeyGoogleAds, KeyTikTokAds, KeyShopee, KeyTikTok}
+var IntegrationKeys = []IntegrationKey{KeyMeta, KeyGoogle, KeyDataForSeo, KeyApify, KeyOpenRouter, KeyResend, KeyGoogleAds, KeyTikTokAds, KeyShopee, KeyTikTok}
 
 type IntegrationDef struct {
 	Key IntegrationKey
@@ -45,6 +47,7 @@ var Integrations = map[IntegrationKey]IntegrationDef{
 	KeyDataForSeo: {Key: KeyDataForSeo, PublicEnv: "DATAFORSEO_LOGIN", SecretEnv: "DATAFORSEO_PASSWORD", PublicRequired: true},
 	KeyApify:      {Key: KeyApify, PublicEnv: "APIFY_ACTORS", SecretEnv: "APIFY_TOKEN", PublicRequired: false},
 	KeyOpenRouter: {Key: KeyOpenRouter, PublicEnv: "OPENROUTER_MODEL", SecretEnv: "OPENROUTER_API_KEY", PublicRequired: false},
+	KeyResend:     {Key: KeyResend, PublicEnv: "MAIL_FROM", SecretEnv: "RESEND_API_KEY", PublicRequired: true},
 	// The login customer id is only needed when calling through a manager account.
 	KeyGoogleAds: {Key: KeyGoogleAds, PublicEnv: "GOOGLE_ADS_LOGIN_CUSTOMER_ID", SecretEnv: "GOOGLE_ADS_DEVELOPER_TOKEN", PublicRequired: false},
 	KeyTikTokAds: {Key: KeyTikTokAds, PublicEnv: "TIKTOK_ADS_APP_ID", SecretEnv: "TIKTOK_ADS_APP_SECRET", PublicRequired: true},

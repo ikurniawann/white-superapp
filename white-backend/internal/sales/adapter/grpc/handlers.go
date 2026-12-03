@@ -32,6 +32,7 @@ type Services struct {
 	Decks      *app.Decks
 	Onboarding *app.Onboarding
 	Chat       *app.Chat
+	Portal     *app.Portal
 }
 
 func Register(s *grpc.Server, svc Services) {
@@ -45,6 +46,7 @@ func Register(s *grpc.Server, svc Services) {
 	salesv1.RegisterContractServiceServer(s, &contractServer{svc: svc})
 	salesv1.RegisterPitchDeckServiceServer(s, &deckServer{svc: svc})
 	salesv1.RegisterOnboardingServiceServer(s, &onboardingServer{svc: svc})
+	salesv1.RegisterPortalServiceServer(s, &portalServer{svc: svc})
 	salesv1.RegisterChatServiceServer(s, &chatServer{svc: svc})
 }
 
@@ -1002,7 +1004,7 @@ func (s *billingServer) RecordPayment(ctx context.Context, r *salesv1.RecordPaym
 	if err != nil {
 		return nil, err
 	}
-	p, err := s.svc.Billing.RecordPayment(ctx, a, app.PaymentInput{DealID: r.DealId, InvoiceID: r.InvoiceId, Amount: r.Amount, Method: r.Method, PaidOn: r.PaidOn, Note: r.Note})
+	p, err := s.svc.Billing.RecordPayment(ctx, a, app.PaymentInput{DealID: r.DealId, InvoiceID: r.InvoiceId, Amount: r.Amount, Method: r.Method, PaidOn: r.PaidOn, Note: r.Note, BankFee: r.BankFee, Withheld: r.Withheld, WithheldTaxCode: r.WithheldTaxCode})
 	if err != nil {
 		return nil, err
 	}
@@ -1010,10 +1012,11 @@ func (s *billingServer) RecordPayment(ctx context.Context, r *salesv1.RecordPaym
 }
 
 func (s *billingServer) DeletePayment(ctx context.Context, r *salesv1.IdRequest) (*emptypb.Empty, error) {
-	if _, err := writer(ctx); err != nil {
+	a, err := writer(ctx)
+	if err != nil {
 		return nil, err
 	}
-	return empty(), s.svc.Billing.DeletePayment(ctx, r.Id)
+	return empty(), s.svc.Billing.DeletePayment(ctx, a, r.Id)
 }
 
 // ─── insights ────────────────────────────────────────────────

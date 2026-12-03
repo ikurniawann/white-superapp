@@ -52,7 +52,7 @@ type FinanceAdvance struct {
 	AdvanceDate      time.Time
 	PartyName        string
 	Amount           domain.Money
-	CashAccountID    string
+	CashAccountID    *string
 	AdvanceAccountID string
 	Reference        string
 	Notes            string
@@ -61,11 +61,42 @@ type FinanceAdvance struct {
 	VoidReason       string
 	CreatedAt        time.Time
 	CreatedBy        *string
+	SourcePaymentID  *string
+	SalesPaymentID   *string
 }
 
 type FinanceAdvanceApplication struct {
 	PaymentID string
 	AdvanceID string
+}
+
+type FinanceAdvanceRefund struct {
+	ID             string
+	AdvanceID      string
+	RefundNo       string
+	RefundDate     time.Time
+	Amount         domain.Money
+	CashAccountID  string
+	Reason         string
+	Status         string
+	JournalEntryID string
+	VoidReason     string
+	CreatedAt      time.Time
+	CreatedBy      *string
+}
+
+type FinanceAuditTrail struct {
+	ID        string
+	At        time.Time
+	ActorID   string
+	ActorName string
+	Action    string
+	DocID     string
+	DocNo     string
+	Result    string
+	Message   string
+	Request   string
+	Response  string
 }
 
 type FinanceBankStatement struct {
@@ -124,6 +155,47 @@ type FinanceChargeType struct {
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	UpdatedBy         *string
+}
+
+type FinanceCompanyProfile struct {
+	ID              bool
+	LegalName       string
+	Address         string
+	Email           string
+	Phone           string
+	Npwp            string
+	BankName        string
+	BankAccountNo   string
+	BankAccountName string
+	UpdatedBy       *string
+	UpdatedAt       time.Time
+}
+
+type FinanceControlSetting struct {
+	ID               bool
+	SeparateApprover bool
+	UpdatedBy        *string
+	UpdatedAt        time.Time
+}
+
+type FinanceDeferral struct {
+	ID                string
+	Kind              string
+	Name              string
+	PartyName         string
+	Reference         string
+	DeferredAccountID string
+	TargetAccountID   string
+	TagID             *string
+	StartDate         time.Time
+	Months            int32
+	PostedMonths      int32
+	Amount            domain.Money
+	IsActive          bool
+	LastEntryID       *string
+	LastError         string
+	CreatedBy         *string
+	CreatedAt         time.Time
 }
 
 type FinanceDocument struct {
@@ -236,36 +308,60 @@ type FinanceFixedAsset struct {
 	CreatedBy         *string
 	UpdatedAt         time.Time
 	UpdatedBy         *string
+	DisposedOn        *time.Time
+	DisposalProceeds  domain.Money
+	DisposalEntryID   *string
+}
+
+type FinanceGoodsReceipt struct {
+	ID          string
+	ReceiptNo   string
+	DocumentID  string
+	ReceiptDate time.Time
+	Amount      domain.Money
+	Notes       string
+	Status      string
+	VoidReason  string
+	CreatedBy   *string
+	CreatedAt   time.Time
 }
 
 type FinanceInvoice struct {
-	ID             string
-	Kind           string
-	InvoiceNo      string
-	InvoiceDate    time.Time
-	DueDate        *time.Time
-	PartyName      string
-	Reference      string
-	AccountID      *string
-	Currency       string
-	Subtotal       domain.Money
-	TaxAmount      domain.Money
-	TotalAmount    domain.Money
-	Status         string
-	Description    string
-	SalesInvoiceID *string
-	ClientID       *string
-	DealID         *string
-	JournalEntryID *string
-	PostedAt       *time.Time
-	PostedBy       *string
-	CreatedAt      time.Time
-	CreatedBy      *string
-	UpdatedAt      time.Time
-	UpdatedBy      *string
-	DeletedAt      *time.Time
-	DeletedBy      *string
-	TagID          *string
+	ID                 string
+	Kind               string
+	InvoiceNo          string
+	InvoiceDate        time.Time
+	DueDate            *time.Time
+	PartyName          string
+	Reference          string
+	AccountID          *string
+	Currency           string
+	Subtotal           domain.Money
+	TaxAmount          domain.Money
+	TotalAmount        domain.Money
+	Status             string
+	Description        string
+	SalesInvoiceID     *string
+	ClientID           *string
+	DealID             *string
+	JournalEntryID     *string
+	PostedAt           *time.Time
+	PostedBy           *string
+	CreatedAt          time.Time
+	CreatedBy          *string
+	UpdatedAt          time.Time
+	UpdatedBy          *string
+	DeletedAt          *time.Time
+	DeletedBy          *string
+	TagID              *string
+	SalesCancelReason  string
+	SalesCancelSettled bool
+	SalesReversalError string
+}
+
+type FinanceInvoicePoLink struct {
+	InvoiceID  string
+	DocumentID string
 }
 
 type FinanceInvoicePosting struct {
@@ -285,6 +381,12 @@ type FinanceInvoicePosting struct {
 	ReportCode     string
 	CashBasis      bool
 	FinalAccountID *string
+}
+
+type FinanceInvoiceReminder struct {
+	InvoiceID string
+	Stage     int32
+	SentAt    time.Time
 }
 
 type FinanceJournalEntry struct {
@@ -362,29 +464,46 @@ type FinancePartyTaxProfile struct {
 }
 
 type FinancePayment struct {
-	ID              string
-	Kind            string
-	PaymentNo       string
-	PaymentDate     time.Time
-	Amount          domain.Money
-	Method          string
-	CashAccountID   *string
-	ReferenceNumber string
-	Notes           string
-	Status          string
-	PartyName       string
-	SalesPaymentID  *string
-	JournalEntryID  *string
-	VoidReason      string
-	VoidedAt        *time.Time
-	VoidedBy        *string
-	PostedAt        *time.Time
-	PostedBy        *string
-	CreatedAt       time.Time
-	CreatedBy       *string
-	UpdatedAt       time.Time
-	UpdatedBy       *string
-	DeletedAt       *time.Time
+	ID                 string
+	Kind               string
+	PaymentNo          string
+	PaymentDate        time.Time
+	Amount             domain.Money
+	Method             string
+	CashAccountID      *string
+	ReferenceNumber    string
+	Notes              string
+	Status             string
+	PartyName          string
+	SalesPaymentID     *string
+	JournalEntryID     *string
+	VoidReason         string
+	VoidedAt           *time.Time
+	VoidedBy           *string
+	PostedAt           *time.Time
+	PostedBy           *string
+	CreatedAt          time.Time
+	CreatedBy          *string
+	UpdatedAt          time.Time
+	UpdatedBy          *string
+	DeletedAt          *time.Time
+	SalesDeletedReason string
+	SalesReversalError string
+}
+
+type FinancePaymentAdjustment struct {
+	ID         string
+	PaymentID  string
+	Kind       string
+	AccountID  string
+	TaxCode    string
+	TaxName    string
+	TaxRate    domain.Money
+	ReportCode string
+	TaxBase    domain.Money
+	Amount     domain.Money
+	Memo       string
+	SortOrder  int32
 }
 
 type FinancePaymentAllocation struct {
@@ -407,6 +526,18 @@ type FinancePostingLog struct {
 	Attempts      int32
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+}
+
+type FinanceProjectCostAllocation struct {
+	ID        string
+	TagID     string
+	Month     string
+	Kind      string
+	Amount    domain.Money
+	Notes     string
+	CreatedBy *string
+	CreatedAt time.Time
+	Source    string
 }
 
 type FinanceProjectTag struct {
@@ -598,6 +729,23 @@ type FinanceTaxMove struct {
 	MoveDate   time.Time
 	Base       domain.Money
 	Amount     domain.Money
+}
+
+type FinanceTaxRemittance struct {
+	ID             string
+	RemitNo        string
+	Period         string
+	RemitDate      time.Time
+	AccountID      string
+	CashAccountID  string
+	Amount         domain.Money
+	Ntpn           string
+	Notes          string
+	Status         string
+	JournalEntryID string
+	VoidReason     string
+	CreatedBy      *string
+	CreatedAt      time.Time
 }
 
 type FinanceVendor struct {

@@ -417,6 +417,8 @@ export type Payment = {
   status: DocumentStatus;
   partyName: string;
   allocations: Allocation[];
+  adjustments?: { kind: string; accountName: string; taxName: string; amount: string; memo: string }[];
+  cashAmount?: string;
   voidReason: string;
   voidedAt?: string | null;
   journalEntryId: string;
@@ -806,6 +808,8 @@ export type RecurringJournal = {
 };
 
 export type FixedAsset = {
+  disposedOn?: string;
+  disposalProceeds?: string;
   id: string;
   name: string;
   acquiredOn: string;
@@ -964,7 +968,7 @@ export type TaxRegister = {
 };
 
 export type ProjectTag = { id: string; name: string; clientName: string; dealId: string; isActive: boolean; notes: string };
-export type ProjectProfitRow = { tagId: string; tagName: string; clientName: string; revenue: string; cost: string; profit: string };
+export type ProjectProfitRow = { tagId: string; tagName: string; clientName: string; revenue: string; cost: string; profit: string; allocated?: string };
 export type ProjectProfit = { dateFrom: string; dateTo: string; rows?: ProjectProfitRow[]; totalRevenue: string; totalCost: string; totalProfit: string };
 
 export type RecurringInvoice = {
@@ -997,6 +1001,9 @@ export type Advance = {
   partyName: string;
   amount: string;
   applied: string;
+  refunded?: string;
+  refunds?: AdvanceRefund[];
+  sourcePaymentId?: string;
   remaining: string;
   cashAccountName: string;
   advanceAccountName: string;
@@ -1009,3 +1016,32 @@ export type Advance = {
 
 export type SubledgerReconRow = { kind: LedgerKind; accounts?: string[]; generalLedger: string; subledger: string; difference: string; unjournaledCount?: number; unjournaledAmount: string; opening: string; recon: string };
 export type SubledgerRecon = { rows?: SubledgerReconRow[]; pendingPostings?: number };
+
+export type Deferral = { id: string; kind: "REVENUE" | "EXPENSE"; name: string; partyName: string; reference: string; deferredAccountName: string; targetAccountName: string; startDate: string; months: number; postedMonths?: number; amount: string; recognized: string; isActive?: boolean; lastError?: string };
+export type TaxPosition = { accountId: string; code: string; name: string; kind: "PAYABLE" | "PREPAID"; balance: string };
+export type TaxRemittance = { id: string; remitNo: string; period: string; remitDate: string; accountName: string; cashAccountName: string; amount: string; ntpn: string; notes: string; status: "POSTED" | "VOID"; journalEntryId: string; voidReason: string };
+export type AuditEntry = { id: string; at: string; actorName: string; action: string; docId: string; docNo: string; result: "OK" | "REFUSED"; message: string; request: string; response: string };
+export type SalesReversal = { kind: "PAYMENT" | "INVOICE"; id: string; docNo: string; partyName: string; amount: string; reason: string; error: string };
+export type GoodsReceipt = { id: string; receiptNo: string; documentId: string; receiptDate: string; amount: string; notes: string; status: "POSTED" | "VOID"; voidReason: string };
+export type PoMatch = { documentId: string; number: string; partyName: string; title: string; ordered: string; received: string; billed: string; receipts?: GoodsReceipt[]; invoices?: { invoiceId: string; invoiceNo: string; status: string; subtotal: string }[] };
+export type ProjectAllocation = { id: string; tagId: string; tagName: string; clientName: string; month: string; kind: "PAYROLL" | "REIMBURSEMENT"; amount: string; notes: string; source?: "MANUAL" | "TIMESHEET" };
+export type AdvanceRefund = { id: string; refundNo: string; refundDate: string; amount: string; cashAccountName: string; reason: string; status: "POSTED" | "VOID"; journalEntryId: string; voidReason: string };
+
+/** A transfer proof a client uploaded from the share portal (Sales owns it). */
+export type PaymentProof = {
+  id: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  dealId: string;
+  clientName: string;
+  amount: string;
+  paidOn: string;
+  payerName: string;
+  note: string;
+  fileName: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  rejectReason: string;
+  paymentId: string;
+  decidedAt?: string;
+  createdAt: string;
+};

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/syabanf/white-superapp/white-backend/pkg/apperr"
 	"github.com/syabanf/white-superapp/white-backend/pkg/events"
 	"github.com/syabanf/white-superapp/white-backend/pkg/ids"
+	"github.com/syabanf/white-superapp/white-backend/pkg/mail"
 )
 
 // Billing is EPIC-025 "Opsi B" of salesfunnel billing.go: sales submits an
@@ -218,7 +220,67 @@ func (b *Billing) IssueInvoice(ctx context.Context, actor Actor, id string) (*do
 	if deal, err := b.Store.GetDeal(ctx, inv.DealID); err == nil && deal != nil && deal.OwnerUserID != nil {
 		b.notify(ctx, Notification{UserIDs: []string{*deal.OwnerUserID}, Type: NotifInvoice, Title: "Invoice " + inv.InvoiceNumber + " diterbitkan", Body: inv.Label + " · " + inv.Amount.Rupiah(), Href: "/erp/sales/pipeline/" + inv.DealID})
 	}
+	b.emailInvoice(ctx, *inv, payload.ClientID)
 	return b.Store.GetInvoice(ctx, id)
+}
+
+// emailInvoice sends the PDF to the client's billing address with a link to
+// the share portal when the deal was onboarded as a marketing client.
+// Best effort: a missing address or render failure only logs.
+func (b *Billing) emailInvoice(ctx context.Context, inv domain.Invoice, marketingClientID string) {
+	if b.Mail == nil {
+		return
+	}
+	to, err := b.billingEmail(ctx, inv.DealID)
+	if err != nil || to == "" {
+		if err != nil {
+			b.warn("invoice email lookup failed", "invoice", inv.InvoiceNumber, "err", err)
+		}
+		return
+	}
+	name, pdf, err := b.RenderInvoicePDF(ctx, inv.ID)
+	if err != nil {
+		b.warn("invoice email render failed", "invoice", inv.InvoiceNumber, "err", err)
+		return
+	}
+	text := "Yth. " + inv.ClientName + ",\n\nTerlampir invoice " + inv.InvoiceNumber + " (" + inv.Label + ") sebesar " + inv.Amount.Rupiah()
+	if inv.DueDate != nil {
+		text += ", jatuh tempo " + domain.FormatDateID(*inv.DueDate)
+	}
+	text += "."
+	if marketingClientID != "" && b.AppURL != "" {
+		text += "\n\nAnda bisa melihat status tagihan dan mengunggah bukti transfer di portal klien dengan PIN yang kami berikan: " + strings.TrimRight(b.AppURL, "/") + "/share/c/" + marketingClientID
+	}
+	text += "\n\nTerima kasih."
+	mail.SendLater(b.Mail, b.Logger, mail.Message{To: []string{to}, Subject: "Invoice " + inv.InvoiceNumber, Text: text, Attachments: []mail.Attachment{{Filename: name, Content: pdf}}})
+}
+
+// billingEmail prefers the account's billing address, then its email, then
+// the lead PIC's email.
+func (b *Billing) billingEmail(ctx context.Context, dealID string) (string, error) {
+	deal, err := b.Store.GetDeal(ctx, dealID)
+	if err != nil || deal == nil {
+		return "", err
+	}
+	if deal.AccountID != nil {
+		acc, err := b.Store.GetAccount(ctx, *deal.AccountID)
+		if err != nil {
+			return "", err
+		}
+		if acc != nil {
+			if v := firstNonEmpty(deref(acc.BillingEmail), deref(acc.Email)); v != "" {
+				return v, nil
+			}
+		}
+	}
+	if deal.LeadID != nil {
+		lead, err := b.Store.GetLead(ctx, *deal.LeadID)
+		if err != nil || lead == nil {
+			return "", err
+		}
+		return deref(lead.PicEmail), nil
+	}
+	return "", nil
 }
 
 // issuedPayload is the finance contract (finance/domain.SalesInvoiceIssued).
@@ -275,10 +337,17 @@ func (b *Billing) CancelInvoice(ctx context.Context, actor Actor, id, reason str
 		return nil, conflict("Invoice yang sudah ada pembayarannya tidak bisa dibatalkan")
 	}
 	now := b.now()
+	booked := inv.Status != InvoiceSubmitted
 	inv.Status, inv.CancelledAt, inv.CancelledBy, inv.CancelReason = InvoiceCancelled, &now, actor.ref(), domain.TrimmedOrNil(reason)
 	inv.UpdatedBy, inv.UpdatedAt = actor.ref(), now
 	if err := b.Store.SaveInvoice(ctx, inv); err != nil {
 		return nil, err
+	}
+	// Finance booked it when it was issued, so finance has to take it back out.
+	if booked {
+		if err := b.publish(ctx, events.SalesInvoiceCancelled, salesevents.InvoiceCancelled{InvoiceID: inv.ID, Reason: reason, CancelledBy: actor.UserID}); err != nil {
+			return nil, err
+		}
 	}
 	return b.Store.GetInvoice(ctx, id)
 }
@@ -421,7 +490,7 @@ func (b *Billing) RenderInvoicePDF(ctx context.Context, id string) (string, []by
 			quoteNumber = qt.QuoteNumber
 		}
 	}
-	data, err := b.Renderer.InvoicePDF(*inv, *deal, quoteNumber)
+	data, err := b.Renderer.InvoicePDF(b.company(ctx), *inv, *deal, quoteNumber)
 	if err != nil {
 		return "", nil, err
 	}
@@ -441,6 +510,8 @@ func (b *Billing) ListPayments(ctx context.Context, dealID string) ([]domain.Pay
 
 type PaymentInput struct {
 	DealID, InvoiceID, Amount, Method, PaidOn, Note string
+	// BankFee and Withheld are the parts of Amount that never reached the bank.
+	BankFee, Withheld, WithheldTaxCode string
 }
 
 // RecordPayment stores a payment and publishes white.sales.payment.recorded.
@@ -464,6 +535,7 @@ func (b *Billing) RecordPayment(ctx context.Context, actor Actor, in PaymentInpu
 	if err != nil {
 		errs["paidOn"] = "Tanggal bayar tidak valid"
 	}
+	bankFee, withheld := parseSettlement(in, amount, errs)
 	if err := fieldErrs(errs); err != nil {
 		return nil, err
 	}
@@ -491,7 +563,13 @@ func (b *Billing) RecordPayment(ctx context.Context, actor Actor, in PaymentInpu
 	// Finance books receipts against AR invoices, so only invoiced
 	// payments are published.
 	if inv != nil {
-		payload := salesevents.PaymentRecorded{PaymentID: p.ID, InvoiceID: inv.ID, Amount: amount.String(), PaidOn: p.PaidOn.Format("2006-01-02"), Method: p.Method, Reference: deref(p.Note), RecordedBy: actor.UserID}
+		payload := salesevents.PaymentRecorded{PaymentID: p.ID, InvoiceID: inv.ID, Amount: amount.String(), PaidOn: p.PaidOn.Format("2006-01-02"), Method: p.Method, Reference: deref(p.Note), RecordedBy: actor.UserID, WithheldTaxCode: in.WithheldTaxCode}
+		if bankFee > 0 {
+			payload.BankFee = bankFee.String()
+		}
+		if withheld > 0 {
+			payload.Withheld = withheld.String()
+		}
 		if err := b.publish(ctx, events.SalesPaymentRecorded, payload); err != nil {
 			return nil, err
 		}
@@ -500,9 +578,35 @@ func (b *Billing) RecordPayment(ctx context.Context, actor Actor, in PaymentInpu
 	return p, nil
 }
 
-// DeletePayment voids a payment. Finance has no receipt reversal event
-// yet, so nothing is published.
-func (b *Billing) DeletePayment(ctx context.Context, id string) error {
+// parseSettlement reads the parts of a payment that did not reach the bank.
+func parseSettlement(in PaymentInput, amount domain.Money, errs map[string]string) (bankFee, withheld domain.Money) {
+	read := func(field, value string) domain.Money {
+		if value == "" {
+			return 0
+		}
+		v, err := domain.ParseMoney(value)
+		if err != nil || v < 0 {
+			errs[field] = "Nominal tidak valid"
+			return 0
+		}
+		return v
+	}
+	bankFee, withheld = read("bankFee", in.BankFee), read("withheld", in.Withheld)
+	if bankFee+withheld > 0 && in.InvoiceID == "" {
+		errs["invoiceId"] = "Biaya bank dan PPh dipotong butuh invoice"
+	}
+	if withheld > 0 && in.WithheldTaxCode == "" {
+		errs["withheldTaxCode"] = "Pilih kode PPh"
+	}
+	if amount > 0 && bankFee+withheld >= amount {
+		errs["amount"] = "Biaya bank dan PPh dipotong harus lebih kecil dari nominal"
+	}
+	return bankFee, withheld
+}
+
+// DeletePayment voids a payment and, for one recorded against an invoice, tells
+// finance to reverse its receipt.
+func (b *Billing) DeletePayment(ctx context.Context, actor Actor, id string) error {
 	p, err := b.Store.GetPayment(ctx, id)
 	if err != nil {
 		return err
@@ -510,7 +614,13 @@ func (b *Billing) DeletePayment(ctx context.Context, id string) error {
 	if p == nil {
 		return notFound("Pembayaran tidak ditemukan")
 	}
-	return b.Store.DeletePayment(ctx, id, b.now())
+	if err := b.Store.DeletePayment(ctx, id, b.now()); err != nil {
+		return err
+	}
+	if p.InvoiceID == nil {
+		return nil
+	}
+	return b.publish(ctx, events.SalesPaymentDeleted, salesevents.PaymentDeleted{PaymentID: p.ID, DeletedBy: actor.UserID})
 }
 
 // ─── follow-ups ────────────────────────────────

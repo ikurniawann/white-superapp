@@ -18,6 +18,7 @@ export function DraftList({ slug, drafts }: { slug: string; drafts: DraftListRow
             <div className="flex flex-wrap items-center gap-2">
               <DraftStatusBadge status={d.status} />
               {d.status === "SUBMITTED" && d.simulated ? <SimulatedBadge short /> : null}
+              <span className="label-mono ml-auto text-muted-foreground">{c.platforms[d.platform] ?? d.platform}</span>
             </div>
             <h3 className="mt-3 line-clamp-2 text-base font-semibold tracking-[-0.01em]">{d.name || c.newTitle}</h3>
             <p className="label-mono mt-1 text-muted-foreground">

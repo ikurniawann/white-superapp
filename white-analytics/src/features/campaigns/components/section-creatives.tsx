@@ -28,7 +28,9 @@ export function SectionCreatives({
   issues,
   active,
   onActive,
+  websiteUrl,
 }: {
+  websiteUrl: string | null;
   state: BuilderState;
   set: SetField;
   images: BuilderImage[];
@@ -39,7 +41,7 @@ export function SectionCreatives({
 }) {
   const patch = (i: number, next: Partial<Creative>) => set("creatives", state.creatives.map((cr, j) => (j === i ? { ...cr, ...next } : cr)));
   return (
-    <Block id="step-creatives" index="04" title={c.sectionCreatives}>
+    <Block id="step-creatives" index="05" title={c.sectionCreatives}>
       <div className="space-y-4">
         {state.creatives.map((cr, i) => (
           <div
@@ -84,6 +86,22 @@ export function SectionCreatives({
                     </SelectContent>
                   </Select>
                 </div>
+                {state.platform !== "SHOPEE" ? (
+                  <div className="space-y-1">
+                    <Label htmlFor={`cr-${i}-link`}>{c.linkLabel}</Label>
+                    <Input
+                      id={`cr-${i}-link`}
+                      type="url"
+                      inputMode="url"
+                      value={cr.linkUrl ?? ""}
+                      onChange={(e) => patch(i, { linkUrl: e.target.value })}
+                      placeholder={c.linkPlaceholder(websiteUrl)}
+                      maxLength={2000}
+                      disabled={disabled}
+                    />
+                    <p className="text-xs text-muted-foreground">{c.linkHint}</p>
+                  </div>
+                ) : null}
               </div>
               <div className="space-y-1.5">
                 <span className="text-sm font-medium">{c.imageLabel}</span>

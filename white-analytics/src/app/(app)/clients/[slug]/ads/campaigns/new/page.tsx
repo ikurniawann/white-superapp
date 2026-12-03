@@ -33,8 +33,13 @@ async function NewCampaignPageInner(props: PageProps<"/clients/[slug]/ads/campai
         images={ctx.images}
         brand={ctx.brand}
         noAccountGate={ctx.noAccountGate}
+        history={ctx.history}
+        namingPattern={ctx.namingPattern}
+        websiteUrl={ctx.websiteUrl}
         initial={null}
         canManage={canManage}
+        canApprove={false}
+        approval={null}
       />
     </>
   );

@@ -37,7 +37,7 @@ export function SectionAudience({ state, set, disabled, issues }: SectionProps) 
   const a = state.audience;
   const patch = (next: Partial<Audience>) => set("audience", { ...a, ...next });
   return (
-    <Block id="step-audience" index="02" title={c.sectionAudience}>
+    <Block id="step-audience" index="03" title={c.sectionAudience}>
       <div className="space-y-5">
         <div className="space-y-1.5">
           <Label htmlFor="cmp-locations">{c.locationsLabel}</Label>
@@ -89,12 +89,19 @@ export function SectionAudience({ state, set, disabled, issues }: SectionProps) 
 const GROUPS = ["instagram", "facebook", "audience_network"] as const;
 
 export function SectionPlacements({ state, set, disabled, issues }: SectionProps) {
+  if (state.platform !== "META") {
+    return (
+      <Block id="step-placements" index="04" title={c.sectionPlacements}>
+        <p className="text-sm text-muted-foreground">{c.placementsOtherPlatform}</p>
+      </Block>
+    );
+  }
   const toggle = (p: Placement) => set("placements", state.placements.includes(p) ? state.placements.filter((x) => x !== p) : [...state.placements, p]);
   const recommended = OBJECTIVE_DEFAULTS[state.objective].placements;
   return (
     <Block
       id="step-placements"
-      index="03"
+      index="04"
       title={c.sectionPlacements}
       actions={
         <>

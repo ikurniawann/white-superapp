@@ -1,10 +1,7 @@
 "use client";
 
-import { Sparkles, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { InfoHint } from "@/components/dashboard/info-hint";
@@ -17,19 +14,18 @@ import { Block, FieldIssues } from "./block";
 type Props = {
   state: BuilderState;
   set: SetField;
+  /** Ad accounts of the selected platform only. */
   adAccounts: Pick<BuilderAdAccount, "id" | "name" | "currency">[];
   currency: string;
   today: string;
   disabled: boolean;
   issues: (field: string) => string[];
-  brief: string;
-  onBrief: (v: string) => void;
-  onAi: () => void;
-  aiPending: boolean;
-  canAi: boolean;
+  /** The brief panel already shows the dates when it is visible. */
+  showDates: boolean;
 };
 
-export function SectionObjective({ state, set, adAccounts, currency, today, disabled, issues, brief, onBrief, onAi, aiPending, canAi }: Props) {
+export function SectionObjective({ state, set, adAccounts, currency, today, disabled, issues, showDates }: Props) {
+  const min = minDailyBudget(currency, state.platform);
   return (
     <Block id="step-objective" index="01" title={c.sectionObjective}>
       <div className="space-y-5">
@@ -91,13 +87,13 @@ export function SectionObjective({ state, set, adAccounts, currency, today, disa
               <Label htmlFor="cmp-budget">
                 {c.budgetLabel} <span className="text-xs font-normal text-muted-foreground">({currency})</span>
               </Label>
-              <InfoHint>{c.budgetMinHint(minDailyBudget(currency), currency)}</InfoHint>
+              <InfoHint>{c.budgetMinHint(min, currency)}</InfoHint>
             </div>
             <Input
               id="cmp-budget"
               type="number"
               inputMode="numeric"
-              min={minDailyBudget(currency)}
+              min={min}
               step={currency === "IDR" ? 1000 : 1}
               value={Number.isFinite(state.dailyBudget) && state.dailyBudget > 0 ? state.dailyBudget : ""}
               onChange={(e) => set("dailyBudget", e.target.value === "" ? 0 : Number(e.target.value))}
@@ -107,37 +103,21 @@ export function SectionObjective({ state, set, adAccounts, currency, today, disa
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="cmp-start">{c.startLabel}</Label>
-            <Input id="cmp-start" type="date" min={today} value={state.startDate} onChange={(e) => set("startDate", e.target.value)} disabled={disabled} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="cmp-end">
-              {c.endLabel} <span className="text-xs font-normal text-muted-foreground">({c.endOptional})</span>
-            </Label>
-            <Input id="cmp-end" type="date" min={state.startDate || today} value={state.endDate} onChange={(e) => set("endDate", e.target.value)} disabled={disabled} />
-          </div>
-          <div className="sm:col-span-2">
-            <FieldIssues messages={issues("schedule")} />
-          </div>
-        </div>
-
-        {canAi ? (
-          <div className="stage-tint space-y-2 rounded-2xl p-4">
-            <div className="flex items-center gap-1.5">
-              <Label htmlFor="cmp-brief">{c.briefLabel}</Label>
-              <InfoHint>{c.briefHint}</InfoHint>
+        {showDates ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="cmp-start">{c.startLabel}</Label>
+              <Input id="cmp-start" type="date" min={today} value={state.startDate} onChange={(e) => set("startDate", e.target.value)} disabled={disabled} />
             </div>
-            <Textarea id="cmp-brief" value={brief} onChange={(e) => onBrief(e.target.value)} placeholder={c.briefPlaceholder} maxLength={1000} rows={2} disabled={disabled} />
-            <div className="flex justify-end">
-              <Button type="button" size="sm" onClick={onAi} disabled={disabled || aiPending}>
-                {aiPending ? <Loader2 className="animate-spin" /> : <Sparkles />}
-                {aiPending ? c.aiFilling : c.aiFill}
-              </Button>
+            <div className="space-y-1.5">
+              <Label htmlFor="cmp-end">
+                {c.endLabel} <span className="text-xs font-normal text-muted-foreground">({c.endOptional})</span>
+              </Label>
+              <Input id="cmp-end" type="date" min={state.startDate || today} value={state.endDate} onChange={(e) => set("endDate", e.target.value)} disabled={disabled} />
             </div>
           </div>
         ) : null}
+        <FieldIssues messages={issues("schedule")} />
       </div>
     </Block>
   );

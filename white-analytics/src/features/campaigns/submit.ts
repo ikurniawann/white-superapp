@@ -4,7 +4,10 @@ import { getConnectionToken } from "@/lib/connections";
 import { isDemoConnectionId } from "@/lib/providers/meta-oauth";
 import { adsWriterGate, pickAdsWriter, type CreateCampaignResult, type WriterDraft, type WriterGate } from "@/lib/providers/meta-ads-writer";
 import type { CampaignDraft } from "@/generated/prisma/client";
-import { filledCreatives, isObjective, parseAudience, parseCreatives, parsePlacements } from "./lib";
+import { filledCreatives, isObjective, parseAudience, parseCreatives, parsePlacements, dateKeyOf, type Creative } from "./lib";
+import { adSetDailyBudgets, adSetsFromDraft } from "./adsets";
+import { creativeLink } from "./preflight";
+import { pickPlatformWriter, toPlatformDraft, type PlatformWriteResult } from "./writers";
 
 /**
  * Gather the facts the writer gate needs for one ad account (or none).
@@ -31,7 +34,13 @@ function absoluteUrl(url: string | null): string | null {
   return base ? `${base}${url.startsWith("/") ? "" : "/"}${url}` : null;
 }
 
-export function toWriterDraft(row: CampaignDraft, currency: string): WriterDraft {
+export function toWriterDraft(row: CampaignDraft, currency: string, websiteUrl: string | null = null): WriterDraft {
+  const audience = parseAudience(row.audience);
+  const creatives = parseCreatives(row.creatives);
+  const adSets = adSetsFromDraft({ name: row.name, audience, creatives, variants: row.variants });
+  const budgets = adSetDailyBudgets(row.dailyBudget, adSets);
+  const toWriter = (list: Creative[]) =>
+    filledCreatives(list).map((cr) => ({ ...cr, mediaUrl: absoluteUrl(cr.mediaUrl), linkUrl: creativeLink(cr, websiteUrl) || null }));
   return {
     id: row.id,
     name: row.name,
@@ -40,9 +49,13 @@ export function toWriterDraft(row: CampaignDraft, currency: string): WriterDraft
     currency,
     startDate: row.startDate,
     endDate: row.endDate,
-    audience: parseAudience(row.audience),
+    audience: adSets[0]!.audience,
     placements: parsePlacements(row.placements),
-    creatives: filledCreatives(parseCreatives(row.creatives)).map((cr) => ({ ...cr, mediaUrl: absoluteUrl(cr.mediaUrl) })),
+    creatives: toWriter(adSets[0]!.creatives),
+    adSets:
+      adSets.length > 1
+        ? adSets.map((a, i) => ({ name: a.name, audience: a.audience, dailyBudget: budgets[i] ?? 0, creatives: toWriter(a.creatives) }))
+        : undefined,
   };
 }
 
@@ -54,8 +67,9 @@ export function toWriterDraft(row: CampaignDraft, currency: string): WriterDraft
 export async function submitDraftToMeta(row: CampaignDraft, client: { id: string; currency: string; websiteUrl: string | null }): Promise<CreateCampaignResult & { gate: WriterGate }> {
   const target = await writerTargetFor(client.id, row.adAccountId);
   const currency = target.account?.currency ?? client.currency;
-  const draft = toWriterDraft(row, currency);
+  const draft = toWriterDraft(row, currency, client.websiteUrl);
   const writer = pickAdsWriter(target.gate);
+  const firstLink = draft.creatives.find((cr) => cr.linkUrl)?.linkUrl ?? client.websiteUrl;
 
   if (target.gate.mode === "real" && target.account) {
     const token = await getConnectionToken(target.connectionId);
@@ -68,7 +82,7 @@ export async function submitDraftToMeta(row: CampaignDraft, client: { id: string
         accessToken: token.token,
         adAccountExternalId: target.account.externalId,
         pageId: page?.externalId ?? null,
-        linkUrl: client.websiteUrl,
+        linkUrl: firstLink,
       });
       return { ...result, gate: target.gate };
     }
@@ -80,4 +94,34 @@ export async function submitDraftToMeta(row: CampaignDraft, client: { id: string
     adAccountExternalId: target.account?.externalId ?? `client_${client.id}`,
   });
   return { ...result, gate: simGate };
+}
+
+/**
+ * Google Ads / TikTok Ads / Shopee Ads: no real writer yet, so the simulation
+ * writer records fake external ids. Call inside `withClientMode`.
+ */
+export async function submitDraftToPlatform(
+  row: CampaignDraft,
+  client: { id: string; currency: string; websiteUrl: string | null },
+): Promise<PlatformWriteResult> {
+  if (row.platform === "META") throw new Error("submitDraftToPlatform is for non-Meta platforms");
+  const account = row.adAccountId
+    ? await db.adAccount.findFirst({ where: { id: row.adAccountId, clientId: client.id }, select: { externalId: true, currency: true } })
+    : null;
+  const audience = parseAudience(row.audience);
+  const creatives = parseCreatives(row.creatives);
+  const draft = toPlatformDraft({
+    id: row.id,
+    platform: row.platform,
+    name: row.name,
+    objective: row.objective,
+    dailyBudget: row.dailyBudget,
+    currency: account?.currency ?? client.currency,
+    startDate: dateKeyOf(row.startDate),
+    endDate: row.endDate ? dateKeyOf(row.endDate) : null,
+    placements: [],
+    adSets: adSetsFromDraft({ name: row.name, audience, creatives, variants: row.variants }),
+    websiteUrl: client.websiteUrl,
+  });
+  return pickPlatformWriter(row.platform).createCampaign(draft, { adAccountExternalId: account?.externalId ?? `client_${client.id}` });
 }

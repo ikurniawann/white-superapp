@@ -82,6 +82,9 @@ export type CampaignSuggestion = {
   notes: string;
 };
 
+import type { FullCampaignInput, FullCampaignSuggestion } from "./full-campaign";
+export type { FullCampaignInput, FullCampaignSuggestion } from "./full-campaign";
+
 export interface AiStudioProvider {
   readonly id: "openrouter" | "mock";
   readonly model: string;
@@ -89,4 +92,6 @@ export interface AiStudioProvider {
   generateImage(input: ImageInput): Promise<GeneratedImage>;
   rewriteCaption(input: CaptionInput): Promise<CaptionVariant[]>;
   suggestCampaign(input: CampaignSuggestInput): Promise<CampaignSuggestion>;
+  /** Whole campaign from one brief: objective, 2–3 A/B ad sets with 3 creatives each, budget split. */
+  suggestFullCampaign(input: FullCampaignInput): Promise<FullCampaignSuggestion>;
 }

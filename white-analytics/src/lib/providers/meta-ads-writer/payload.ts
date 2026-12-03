@@ -169,11 +169,12 @@ export function buildCreativePayload(
   ctx: { pageId: string; linkUrl: string },
 ): Record<string, unknown> {
   const c = draft.creatives[index]!;
+  const link = c.linkUrl || ctx.linkUrl;
   const linkData: Record<string, unknown> = {
-    link: ctx.linkUrl,
+    link,
     message: c.primaryText,
     name: c.headline,
-    call_to_action: { type: c.cta || "LEARN_MORE", value: { link: ctx.linkUrl } },
+    call_to_action: { type: c.cta || "LEARN_MORE", value: { link } },
   };
   if (c.mediaUrl) linkData.picture = c.mediaUrl;
   return {

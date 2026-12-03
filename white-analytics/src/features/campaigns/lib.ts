@@ -14,6 +14,11 @@ export const isObjective = (v: unknown): v is Objective => typeof v === "string"
 export const DRAFT_STATUSES = ["DRAFT", "READY", "APPROVED", "SUBMITTED"] as const;
 export type DraftStatus = (typeof DRAFT_STATUSES)[number];
 
+/** Ad platforms the builder can target (same values as the Prisma `AdPlatform` enum). */
+export const AD_PLATFORMS = ["META", "GOOGLE", "TIKTOK", "SHOPEE"] as const;
+export type AdPlatformKey = (typeof AD_PLATFORMS)[number];
+export const isAdPlatform = (v: unknown): v is AdPlatformKey => typeof v === "string" && (AD_PLATFORMS as readonly string[]).includes(v);
+
 export const CTA_OPTIONS = ["LEARN_MORE", "SHOP_NOW", "SIGN_UP", "SEND_MESSAGE", "WHATSAPP_MESSAGE", "CONTACT_US", "BOOK_TRAVEL", "GET_OFFER"] as const;
 export type Cta = (typeof CTA_OPTIONS)[number];
 export const isCta = (v: unknown): v is Cta => typeof v === "string" && (CTA_OPTIONS as readonly string[]).includes(v);
@@ -44,7 +49,8 @@ export const OBJECTIVE_DEFAULTS: Record<Objective, { cta: Cta; placements: Place
 };
 
 export type Audience = WriterAudience;
-export type Creative = { headline: string; primaryText: string; cta: string; mediaUrl: string | null };
+/** `linkUrl` = destination URL of the ad; empty means "use the client website". */
+export type Creative = { headline: string; primaryText: string; cta: string; mediaUrl: string | null; linkUrl?: string };
 
 export const CREATIVE_SLOTS = 3;
 export const AGE_MIN = 18;
@@ -58,7 +64,7 @@ export const HEADLINE_MAX = 80;
 export const PRIMARY_TEXT_MAX = 600;
 
 export const DEFAULT_AUDIENCE: Audience = { locations: [], ageMin: AGE_MIN, ageMax: AGE_MAX, genders: "ALL", interests: [] };
-export const emptyCreative = (): Creative => ({ headline: "", primaryText: "", cta: "", mediaUrl: null });
+export const emptyCreative = (): Creative => ({ headline: "", primaryText: "", cta: "", mediaUrl: null, linkUrl: "" });
 
 // ── parsing JSON columns ─────────────────────────────────────
 
@@ -90,6 +96,7 @@ export function parseCreatives(json: unknown): Creative[] {
       primaryText: typeof o.primaryText === "string" ? o.primaryText : "",
       cta: typeof o.cta === "string" ? o.cta : "",
       mediaUrl: typeof o.mediaUrl === "string" && o.mediaUrl ? o.mediaUrl : null,
+      linkUrl: typeof o.linkUrl === "string" ? o.linkUrl : "",
     };
   });
 }
@@ -102,14 +109,26 @@ export const filledCreatives = (list: Creative[]) => list.filter((cr) => !isCrea
 
 // ── validation ───────────────────────────────────────────────
 
-export function minDailyBudget(currency: string): number {
-  return currency.toUpperCase() === "IDR" ? 10_000 : 1;
+/**
+ * Minimum daily budget per ad set, per platform (IDR and USD; other currencies
+ * use the USD value). Approximate public minimums: check the platform when in doubt.
+ */
+export const PLATFORM_MIN_DAILY: Record<AdPlatformKey, { IDR: number; USD: number }> = {
+  META: { IDR: 10_000, USD: 1 },
+  GOOGLE: { IDR: 10_000, USD: 1 },
+  TIKTOK: { IDR: 300_000, USD: 20 },
+  SHOPEE: { IDR: 5_000, USD: 1 },
+};
+
+export function minDailyBudget(currency: string, platform: AdPlatformKey = "META"): number {
+  const row = PLATFORM_MIN_DAILY[platform] ?? PLATFORM_MIN_DAILY.META;
+  return currency.toUpperCase() === "IDR" ? row.IDR : row.USD;
 }
 
 /** null = valid; otherwise the message. */
-export function validateBudget(amount: number, currency: string): string | null {
+export function validateBudget(amount: number, currency: string, platform: AdPlatformKey = "META"): string | null {
   if (!Number.isFinite(amount) || amount <= 0) return c.issues.budgetRequired;
-  const min = minDailyBudget(currency);
+  const min = minDailyBudget(currency, platform);
   if (amount < min) return c.issues.budgetMin(min, currency);
   return null;
 }
@@ -139,16 +158,28 @@ export type DraftInput = {
   audience: Audience;
   placements: string[];
   creatives: Creative[];
+  /** Defaults to META. Placements only apply to Meta. */
+  platform?: AdPlatformKey;
 };
 
-export type IssueField = "name" | "objective" | "budget" | "schedule" | "adAccount" | "audience" | "placements" | "creatives" | `creative-${number}`;
+export type IssueField =
+  | "name"
+  | "objective"
+  | "budget"
+  | "schedule"
+  | "adAccount"
+  | "audience"
+  | "placements"
+  | "creatives"
+  | `creative-${number}`
+  | `adset-${number}`;
 export type DraftIssue = { field: IssueField; message: string };
 
 export function draftIssues(d: DraftInput, opts: { today: string; requireAdAccount: boolean }): DraftIssue[] {
   const out: DraftIssue[] = [];
   if (!d.name.trim()) out.push({ field: "name", message: c.issues.nameRequired });
   if (!isObjective(d.objective)) out.push({ field: "objective", message: c.issues.objectiveRequired });
-  const budget = validateBudget(d.dailyBudget, d.currency);
+  const budget = validateBudget(d.dailyBudget, d.currency, d.platform ?? "META");
   if (budget) out.push({ field: "budget", message: budget });
   const schedule = validateSchedule(d.startDate, d.endDate, opts.today);
   if (schedule) out.push({ field: "schedule", message: schedule });
@@ -172,13 +203,31 @@ export function draftIssues(d: DraftInput, opts: { today: string; requireAdAccou
 
 export const isDraftComplete = (d: DraftInput, opts: { today: string; requireAdAccount: boolean }) => draftIssues(d, opts).length === 0;
 
-/** Saving never promotes to READY (that is "Tandai siap"), but an edit that breaks completeness demotes. */
-export function statusAfterSave(prev: DraftStatus | null, complete: boolean): DraftStatus {
-  return prev === "READY" && complete ? "READY" : "DRAFT";
+/**
+ * Saving never promotes to READY (that is "Tandai siap"), but an edit that
+ * breaks completeness demotes. A real change to an APPROVED draft sends it back
+ * to READY (it needs a new approval); a save without changes keeps the status.
+ */
+export function statusAfterSave(prev: DraftStatus | null, complete: boolean, changed = true): DraftStatus {
+  if (!complete) return "DRAFT";
+  if (prev === "APPROVED") return changed ? "READY" : "APPROVED";
+  return prev === "READY" ? "READY" : "DRAFT";
 }
 
 export const canEditDraft = (status: DraftStatus) => status !== "SUBMITTED";
-export const canSubmitDraft = (status: DraftStatus) => status === "READY";
+/** Submitting needs an internal approval first. */
+export const canSubmitDraft = (status: DraftStatus) => status === "APPROVED";
+
+/**
+ * Internal approval (same rule as publishing `canTransition`): ADMIN and the
+ * client's MANAGER approve READY drafts; a MANAGER may not approve a draft they
+ * created (an ADMIN may); VIEWER never.
+ */
+export function canApproveDraft(ctx: { status: DraftStatus; role: "ADMIN" | "MANAGER" | "VIEWER"; isCreator: boolean }): boolean {
+  if (ctx.status !== "READY") return false;
+  if (ctx.role === "ADMIN") return true;
+  return ctx.role === "MANAGER" && !ctx.isCreator;
+}
 
 // ── AI merge ─────────────────────────────────────────────────
 
@@ -225,6 +274,7 @@ export function mergeSuggestion(
       primaryText: mine.primaryText.trim() ? mine.primaryText : (theirs?.primaryText ?? "").slice(0, PRIMARY_TEXT_MAX),
       cta: isCta(mine.cta) ? mine.cta : aiCta,
       mediaUrl: mine.mediaUrl,
+      linkUrl: mine.linkUrl,
     };
   });
   return { audience, placements, creatives, aiNotes: s.notes.trim() };
@@ -259,3 +309,31 @@ export function todayKey(now: Date, timeZone: string): string {
 
 export const dateKeyOf = (d: Date) => d.toISOString().slice(0, 10);
 export const dateFromKey = (key: string) => new Date(`${key}T00:00:00Z`);
+
+// ── link submitted drafts to synced campaigns ────────────────
+
+export type LinkableDraft = { id: string; platform: string; adAccountId: string | null; externalId: string | null };
+export type LinkableCampaign = { id: string; externalId: string; adAccountId: string; platform: string };
+
+const normalizeExternalId = (id: string) => id.trim().replace(/^act_/, "").toLowerCase();
+
+/**
+ * Match submitted drafts to synced `AdCampaign` rows by external id on the same
+ * platform (and the same ad account when the draft names one). Simulated ids
+ * (`sim_…`) never match. Returns draftId → AdCampaign id.
+ */
+export function matchDraftCampaigns(drafts: LinkableDraft[], campaigns: LinkableCampaign[]): Map<string, string> {
+  const byKey = new Map<string, LinkableCampaign[]>();
+  for (const cmp of campaigns) {
+    const key = `${cmp.platform}|${normalizeExternalId(cmp.externalId)}`;
+    byKey.set(key, [...(byKey.get(key) ?? []), cmp]);
+  }
+  const out = new Map<string, string>();
+  for (const d of drafts) {
+    if (!d.externalId || d.externalId.startsWith("sim_")) continue;
+    const hits = byKey.get(`${d.platform}|${normalizeExternalId(d.externalId)}`) ?? [];
+    const hit = d.adAccountId ? (hits.find((h) => h.adAccountId === d.adAccountId) ?? null) : hits.length === 1 ? hits[0]! : null;
+    if (hit) out.set(d.id, hit.id);
+  }
+  return out;
+}

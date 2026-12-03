@@ -3,6 +3,7 @@ import { aiChatTarget, openRouterTarget, type AiChatTarget } from "@/lib/provide
 import { openRouterModel } from "@/lib/providers/openrouter/real";
 import { mockAiStudio } from "./mock";
 import { mockLayout } from "./mock";
+import { fullCampaignPrompt, parseFullCampaign } from "./full-campaign";
 import {
   COMPOSITIONS,
   FORMAT_SIZE,
@@ -202,5 +203,13 @@ export const realAiStudio: AiStudioProvider = {
       creatives: raw.creatives.slice(0, 5).map((c) => ({ headline: str(c?.headline), primaryText: str(c?.primaryText), cta: str(c?.cta, "LEARN_MORE") })),
       notes: str(raw.notes),
     };
+  },
+
+  async suggestFullCampaign(input) {
+    const { system, user } = fullCampaignPrompt(input, brandBrief(input.brand));
+    const raw = await chatJson<unknown>(system, user, 3500);
+    const parsed = parseFullCampaign(raw);
+    if (!parsed) throw new ProviderError("openrouter", "UNKNOWN", "AI tidak mengembalikan struktur campaign yang valid. Coba lagi.");
+    return parsed;
   },
 };

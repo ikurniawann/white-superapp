@@ -1,5 +1,6 @@
 import { hashSeed, mulberry32 } from "@/lib/providers/meta-graph/mock";
 import { renderLayoutSvg, svgDataUrl } from "./svg";
+import type { FullCampaignSuggestion } from "./full-campaign";
 import {
   COMPOSITIONS,
   type AiStudioProvider,
@@ -125,4 +126,57 @@ export const mockAiStudio: AiStudioProvider = {
       ].join("\n"),
     };
   },
+
+  async suggestFullCampaign({ brand, platform, objective, offer, audienceNotes, days }) {
+    const rand = mulberry32(hashSeed(`full:${brand.clientName}|${platform}|${objective}|${offer}|${audienceNotes}`));
+    const obj: CampaignObjective = objective ?? (/diskon|promo|beli|harga|order|belanja/i.test(offer) ? "OUTCOME_SALES" : "OUTCOME_TRAFFIC");
+    const cta = { OUTCOME_AWARENESS: "LEARN_MORE", OUTCOME_TRAFFIC: "LEARN_MORE", OUTCOME_ENGAGEMENT: "SEND_MESSAGE", OUTCOME_LEADS: "SIGN_UP", OUTCOME_SALES: "SHOP_NOW" }[obj];
+    const product = offer.trim() ? shortHeadline(offer, 32) : brand.clientName;
+    const kw = brand.keywords.length ? brand.keywords.slice(0, 4) : [brand.industry ?? "Lifestyle", "Belanja online"];
+    const young = pick(rand, [18, 21]);
+    const sets: FullCampaignSuggestion["adSets"] = [
+      {
+        audienceLabel: "Luas",
+        audience: { locations: ["Indonesia"], ageMin: young, ageMax: 45, genders: "ALL", interests: [] },
+        budgetShare: 0.4,
+        creatives: [],
+      },
+      {
+        audienceLabel: nameWord(kw[0] ?? "Minat"),
+        audience: { locations: ["Indonesia"], ageMin: young, ageMax: 40, genders: "ALL", interests: kw },
+        budgetShare: 0.35,
+        creatives: [],
+      },
+      {
+        audienceLabel: "KotaBesar25-44",
+        audience: { locations: ["Jakarta", "Surabaya", "Bandung"], ageMin: 25, ageMax: 44, genders: "ALL", interests: kw.slice(0, 2) },
+        budgetShare: 0.25,
+        creatives: [],
+      },
+    ];
+    const angles = (label: string) => [
+      { headline: shortHeadline(product), primaryText: `${offer.trim() || brand.clientName}. ${audienceNotes.trim() ? `Pas untuk ${audienceNotes.trim()}.` : ""}`.trim(), cta },
+      { headline: shortHeadline(`Hanya ${days} hari: ${product}`), primaryText: `Jangan lewatkan ${offer.trim() || "penawaran ini"} dari ${brand.clientName}.`, cta },
+      { headline: shortHeadline(`Kenapa ${brand.clientName}?`), primaryText: `${label === "Luas" ? "Dipilih banyak pelanggan" : `Untuk penggemar ${kw[0] ?? "produk kami"}`}: ${product}.`, cta },
+    ];
+    return {
+      objective: obj,
+      placements: platform === "META" ? ["instagram_feed", "instagram_stories", "instagram_reels", "facebook_feed"] : [],
+      adSets: sets.map((s) => ({ ...s, creatives: angles(s.audienceLabel) })),
+      notes: [
+        "Biarkan ketiga ad set berjalan 4–7 hari tanpa diubah agar perbandingan A/B adil.",
+        "Bandingkan CPR per ad set; pindahkan budget ke ad set terbaik setelah tiap ad set mendapat minimal 20 hasil.",
+        "Matikan materi yang CTR-nya di bawah separuh rata-rata setelah 1.000 tayangan.",
+      ].join("\n"),
+    };
+  },
 };
+
+function nameWord(s: string): string {
+  return s
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join("")
+    .slice(0, 30);
+}

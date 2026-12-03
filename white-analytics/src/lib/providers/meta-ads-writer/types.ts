@@ -29,6 +29,17 @@ export type WriterCreative = {
   cta: string;
   /** Public image URL (Meta fetches it). Optional: link ads fall back to the page's link preview. */
   mediaUrl?: string | null;
+  /** Destination URL for this ad (with UTM). Falls back to `WriterContext.linkUrl`. */
+  linkUrl?: string | null;
+};
+
+/** One A/B ad set. When `WriterDraft.adSets` is set, the writer creates one ad set per entry. */
+export type WriterAdSet = {
+  name: string;
+  audience: WriterAudience;
+  /** Daily budget of this ad set in MAJOR units. */
+  dailyBudget: number;
+  creatives: WriterCreative[];
 };
 
 export type WriterDraft = {
@@ -45,6 +56,8 @@ export type WriterDraft = {
   /** Placement keys from features/campaigns/lib.ts (empty = Advantage+ placements). */
   placements: string[];
   creatives: WriterCreative[];
+  /** Optional A/B ad sets; absent = one ad set from `audience`/`creatives`/`dailyBudget`. */
+  adSets?: WriterAdSet[];
 };
 
 export type WriterContext = {

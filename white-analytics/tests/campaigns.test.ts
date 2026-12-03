@@ -3,12 +3,14 @@ import {
   DEFAULT_AUDIENCE,
   OBJECTIVE_DEFAULTS,
   canEditDraft,
+  canApproveDraft,
   canSubmitDraft,
   draftIssues,
   emptyCreative,
   estimateDailyReach,
   filledCreatives,
   minDailyBudget,
+  matchDraftCampaigns,
   mergeSuggestion,
   parseAudience,
   parseCreatives,
@@ -102,8 +104,45 @@ describe("campaigns lib — completeness & status", () => {
     expect(statusAfterSave("READY", true)).toBe("READY");
     expect(statusAfterSave("READY", false)).toBe("DRAFT");
     expect(canEditDraft("SUBMITTED")).toBe(false);
-    expect(canSubmitDraft("READY")).toBe(true);
+    expect(canSubmitDraft("APPROVED")).toBe(true);
+    expect(canSubmitDraft("READY")).toBe(false);
     expect(canSubmitDraft("DRAFT")).toBe(false);
+  });
+
+  it("an edited APPROVED draft needs a new approval; a no-op save keeps it", () => {
+    expect(statusAfterSave("APPROVED", true, true)).toBe("READY");
+    expect(statusAfterSave("APPROVED", true, false)).toBe("APPROVED");
+    expect(statusAfterSave("APPROVED", false, false)).toBe("DRAFT");
+  });
+
+  it("approval: a manager cannot approve their own draft, an admin can", () => {
+    expect(canApproveDraft({ status: "READY", role: "MANAGER", isCreator: false })).toBe(true);
+    expect(canApproveDraft({ status: "READY", role: "MANAGER", isCreator: true })).toBe(false);
+    expect(canApproveDraft({ status: "READY", role: "ADMIN", isCreator: true })).toBe(true);
+    expect(canApproveDraft({ status: "READY", role: "VIEWER", isCreator: false })).toBe(false);
+    expect(canApproveDraft({ status: "DRAFT", role: "ADMIN", isCreator: false })).toBe(false);
+  });
+
+  it("links submitted drafts to synced campaigns by platform + external id", () => {
+    const m = matchDraftCampaigns(
+      [
+        { id: "d1", platform: "META", adAccountId: "acc1", externalId: "123" },
+        { id: "d2", platform: "META", adAccountId: null, externalId: "sim_abc" },
+        { id: "d3", platform: "GOOGLE", adAccountId: null, externalId: "123" },
+        { id: "d4", platform: "TIKTOK", adAccountId: null, externalId: "999" },
+      ],
+      [
+        { id: "c1", externalId: "123", adAccountId: "acc1", platform: "META" },
+        { id: "c2", externalId: "123", adAccountId: "acc2", platform: "GOOGLE" },
+        { id: "c3", externalId: "sim_abc", adAccountId: "acc1", platform: "META" },
+      ],
+    );
+    expect(Object.fromEntries(m)).toEqual({ d1: "c1", d3: "c2" });
+  });
+
+  it("platform minimum daily budget", () => {
+    expect(minDailyBudget("IDR", "TIKTOK")).toBeGreaterThan(minDailyBudget("IDR", "META"));
+    expect(minDailyBudget("USD")).toBe(1);
   });
 });
 

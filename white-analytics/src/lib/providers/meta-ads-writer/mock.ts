@@ -30,7 +30,9 @@ export function mockCreateCampaign(draft: WriterDraft, ctx: Pick<WriterContext, 
     externalId: `sim_${base}`,
     simulated: true,
     adSetId: `sim_${base}_as`,
-    adIds: draft.creatives.map((_, i) => `sim_${base}_ad${i + 1}`),
+    adIds: draft.adSets?.length
+      ? draft.adSets.flatMap((a, s) => a.creatives.map((_, i) => `sim_${base}_as${s + 1}_ad${i + 1}`))
+      : draft.creatives.map((_, i) => `sim_${base}_ad${i + 1}`),
   };
 }
 

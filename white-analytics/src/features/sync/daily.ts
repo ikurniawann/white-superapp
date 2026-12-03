@@ -21,6 +21,7 @@ import { detectAdAnomalies } from "@/features/ads-automation/detect";
 import { runAdAudit } from "@/features/ads-automation/audit";
 import { ensureAutoInsights } from "@/features/ads-automation/insight";
 import { runDueReportSchedules } from "@/features/ads-automation/schedules";
+import { linkSubmittedDrafts } from "@/features/campaigns/link";
 
 export type DailySyncSummary = { client: string; kind: string; status: "SUCCESS" | "FAILED"; mode: "real" | "demo"; message: string }[];
 
@@ -89,6 +90,14 @@ export async function runDailySync(opts: { clientId?: string; now?: Date } = {})
       summary.push({ client: client.slug, kind: "ADS_INSIGHTS", status: failed ? "FAILED" : "SUCCESS", mode: r.real > 0 ? "real" : "demo", message: failed?.error ?? (r.real > 0 ? `${r.real}/${r.accounts} akun` : "mock") });
     } catch (e) {
       summary.push({ client: client.slug, kind: "ADS_INSIGHTS", status: "FAILED", mode: "real", message: e instanceof Error ? e.message : String(e) });
+    }
+
+    // ── Campaign builder: link submitted drafts to the campaigns the sync just stored ──
+    try {
+      const linked = await linkSubmittedDrafts(client.id);
+      if (linked > 0) summary.push({ client: client.slug, kind: "CAMPAIGN_LINK", status: "SUCCESS", mode: client.isDemo ? "demo" : "real", message: `${linked} draf tertaut` });
+    } catch (e) {
+      summary.push({ client: client.slug, kind: "CAMPAIGN_LINK", status: "FAILED", mode: client.isDemo ? "demo" : "real", message: e instanceof Error ? e.message : String(e) });
     }
 
     // ── Ads automation: anomaly alerts (after the ads data is fresh) ──

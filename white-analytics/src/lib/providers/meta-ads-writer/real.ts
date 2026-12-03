@@ -104,21 +104,35 @@ export async function realCreateCampaign(draft: WriterDraft, ctx: WriterContext)
   const campaign = await graph<{ id: string }>("POST", `${act}/campaigns`, { token, body: buildCampaignPayload(draft) });
 
   try {
-    const targeting = buildTargeting(draft.audience, draft.placements, resolved);
-    const adSet = await graph<{ id: string }>("POST", `${act}/adsets`, { token, body: buildAdSetPayload(draft, campaign.id, targeting) });
+    // One ad set per A/B variant; a single-ad-set draft is the one-entry case.
+    const adSets = draft.adSets?.length
+      ? draft.adSets
+      : [{ name: "", audience: draft.audience, dailyBudget: draft.dailyBudget, creatives: draft.creatives }];
     const adIds: string[] = [];
-    for (let i = 0; i < draft.creatives.length; i++) {
-      const creative = await graph<{ id: string }>("POST", `${act}/adcreatives`, {
-        token,
-        body: buildCreativePayload(draft, i, { pageId: ctx.pageId, linkUrl: ctx.linkUrl }),
-      });
-      const ad = await graph<{ id: string }>("POST", `${act}/ads`, {
-        token,
-        body: { name: `${draft.name} · Iklan ${i + 1}`, adset_id: adSet.id, creative: { creative_id: creative.id }, status: "PAUSED" },
-      });
-      adIds.push(ad.id);
+    const adSetIds: string[] = [];
+    for (let s = 0; s < adSets.length; s++) {
+      const variant = adSets[s]!;
+      const sub: WriterDraft = { ...draft, audience: variant.audience, dailyBudget: variant.dailyBudget, creatives: variant.creatives };
+      const subResolved = s === 0 && !draft.adSets?.length ? resolved : await resolveTargeting(sub, token);
+      const targeting = buildTargeting(sub.audience, sub.placements, subResolved);
+      const body = buildAdSetPayload(sub, campaign.id, targeting);
+      if (variant.name.trim()) body.name = variant.name.trim();
+      else if (adSets.length > 1) body.name = `${draft.name} · Ad set ${s + 1}`;
+      const adSet = await graph<{ id: string }>("POST", `${act}/adsets`, { token, body });
+      adSetIds.push(adSet.id);
+      for (let i = 0; i < sub.creatives.length; i++) {
+        const creative = await graph<{ id: string }>("POST", `${act}/adcreatives`, {
+          token,
+          body: buildCreativePayload(sub, i, { pageId: ctx.pageId, linkUrl: ctx.linkUrl }),
+        });
+        const ad = await graph<{ id: string }>("POST", `${act}/ads`, {
+          token,
+          body: { name: `${adSets.length > 1 ? String(body.name) : draft.name} · Iklan ${i + 1}`, adset_id: adSet.id, creative: { creative_id: creative.id }, status: "PAUSED" },
+        });
+        adIds.push(ad.id);
+      }
     }
-    return { externalId: campaign.id, simulated: false, adSetId: adSet.id, adIds };
+    return { externalId: campaign.id, simulated: false, adSetId: adSetIds[0] ?? null, adIds };
   } catch (err) {
     await graph("DELETE", campaign.id, { token }).catch(() => undefined);
     throw err;

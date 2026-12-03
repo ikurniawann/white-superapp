@@ -6,7 +6,8 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { DraftList } from "@/features/campaigns/components/draft-list";
 import { SimulatedBadge } from "@/features/campaigns/components/status";
-import { getBuilderContext, listDrafts } from "@/features/campaigns/queries";
+import { TemplateList } from "@/features/campaigns/components/template-list";
+import { getBuilderContext, listDrafts, listTemplates } from "@/features/campaigns/queries";
 import { c } from "@/features/campaigns/strings";
 import { requireClientAccess } from "@/lib/rbac";
 import { withClientMode } from "@/lib/client-mode";
@@ -20,9 +21,9 @@ export async function generateMetadata(props: PageProps<"/clients/[slug]/ads/cam
 async function CampaignsPageInner(props: PageProps<"/clients/[slug]/ads/campaigns">) {
   const { slug } = await props.params;
   const { client, canManage } = await requireClientAccess(slug);
-  const [drafts, ctx] = await Promise.all([listDrafts(client.id, client.currency), getBuilderContext(client.id)]);
+  const [drafts, ctx, templates] = await Promise.all([listDrafts(client.id, client.currency), getBuilderContext(client.id), listTemplates(client.id)]);
   const base = `/clients/${slug}/ads/campaigns`;
-  const allSimulated = [ctx.noAccountGate, ...ctx.adAccounts.map((a) => a.gate)].every((g) => g.mode === "simulation");
+  const allSimulated = [ctx.noAccountGate, ...ctx.adAccounts.filter((a) => a.platform === "META").map((a) => a.gate)].every((g) => g.mode === "simulation");
 
   return (
     <>
@@ -64,6 +65,7 @@ async function CampaignsPageInner(props: PageProps<"/clients/[slug]/ads/campaign
           }
         />
       )}
+      {templates.length || canManage ? <TemplateList slug={slug} templates={templates} canManage={canManage} /> : null}
     </>
   );
 }

@@ -19,7 +19,7 @@ export function StepDone({ overview }: { overview: SetupOverview }) {
     { label: ts.labelDfs, real: statuses.DATAFORSEO.configured, note: statuses.DATAFORSEO.configured ? ts.modeReal : ts.modeDemo },
     { label: ts.labelApify, real: statuses.APIFY.configured, note: statuses.APIFY.configured ? ts.apifyMode : ts.modeDemo },
     { label: ts.labelAi, real: statuses.OPENROUTER.configured, note: statuses.OPENROUTER.configured ? ts.modeReal : ts.modeDemo },
-    { label: ts.labelTiktok, real: false, note: ts.tiktokMode },
+    { label: ts.labelTiktok, real: statuses.TIKTOK.configured, note: ts.tiktokMode(statuses.TIKTOK.configured) },
   ];
   return (
     <div className="space-y-6">

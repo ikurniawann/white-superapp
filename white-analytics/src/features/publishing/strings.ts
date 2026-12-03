@@ -232,6 +232,27 @@ export const p = {
   system: "Sistem",
   simulated: "simulasi",
   accountNotLinked: "Akun ini belum tertaut ke koneksi Meta klien. Hubungkan ulang Meta di Pengaturan Klien lalu coba lagi.",
+  tiktok: {
+    title: "Pengaturan TikTok",
+    privacy: "Siapa yang bisa melihat",
+    privacyPlaceholder: "Pilih privasi",
+    allowComment: "Izinkan komentar",
+    allowDuet: "Izinkan duet",
+    allowStitch: "Izinkan stitch",
+    creatorDisabled: "Dimatikan di akun TikTok",
+    loading: "Memuat pengaturan akun TikTok…",
+    loadFailed: "Pengaturan akun TikTok gagal dimuat.",
+    retry: "Coba lagi",
+    maxDuration: (sec: number) => `Durasi video maksimal ${sec} detik untuk akun TikTok ini.`,
+    durationUnknown: "Durasi video tidak boleh melebihi batas akun TikTok.",
+    simulated: "Pilihan dari data contoh karena akun TikTok belum terhubung.",
+    auditNote: "Sebelum app lolos audit TikTok, post hanya bisa terbit dengan privasi Hanya saya.",
+  },
+  accountNotLinkedTikTok: "Akun TikTok ini belum terhubung. Klik Hubungkan TikTok di Pengaturan Klien lalu coba lagi.",
+  platformNotConfigured: (platform: string) =>
+    platform === "TIKTOK"
+      ? "Kredensial app TikTok belum diisi di Setup awal, jadi post TikTok belum bisa dikirim."
+      : "Kredensial app Meta belum diisi di Setup awal, jadi post ini belum bisa dikirim.",
   editing: "Mode ubah",
   backToDetail: "Kembali ke detail",
   overrideBadge: "caption khusus",

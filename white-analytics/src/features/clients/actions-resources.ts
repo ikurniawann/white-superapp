@@ -19,6 +19,7 @@ import {
 import { buildAdConnectionMeta, parseAdConnectionMeta } from "@/lib/providers/ads-platform/connection-meta";
 import { AD_PLATFORMS } from "@/lib/providers/ads-platform/types";
 import { GOOGLE_ADS_OAUTH_SCOPES } from "@/lib/providers/google-ads/oauth";
+import { TIKTOK_SCOPES } from "@/lib/providers/tiktok/request";
 import {
   emptyToNull,
   isUniqueViolation,
@@ -47,6 +48,7 @@ function demoScopes(p: CardProvider): string[] {
   if (p === "GOOGLE") return GOOGLE_SCOPES;
   if (p === "GOOGLE_ADS") return GOOGLE_ADS_OAUTH_SCOPES;
   if (p === "SHOPEE") return ["shop"];
+  if (p === "TIKTOK") return [...TIKTOK_SCOPES];
   return ["scope:4"];
 }
 

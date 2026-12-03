@@ -41,6 +41,7 @@ export const GOOGLE_NONCE_COOKIE = "google_oauth_nonce";
 export const GOOGLE_ADS_NONCE_COOKIE = "google_ads_oauth_nonce";
 export const TIKTOK_ADS_NONCE_COOKIE = "tiktok_ads_oauth_nonce";
 export const SHOPEE_NONCE_COOKIE = "shopee_oauth_nonce";
+export const TIKTOK_NONCE_COOKIE = "tiktok_oauth_nonce";
 
 export function nonceCookieOptions() {
   return {

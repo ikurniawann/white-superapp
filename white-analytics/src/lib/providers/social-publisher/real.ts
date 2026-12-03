@@ -5,12 +5,13 @@
  * video containers polled on `status_code`) with the connection's user token.
  * Facebook Page: the user token is swapped for a Page Access Token first, then
  * `/feed` for text/link, `/photos` for one image, `/videos` for video. First
- * comment via `/{id}/comments`. TikTok throws PERMISSION until the Content
- * Posting API is approved. Graph errors are normalised through `mapMetaError`.
+ * comment via `/{id}/comments`. Graph errors are normalised through `mapMetaError`.
+ * TikTok goes through the Content Posting API Direct Post (lib/providers/tiktok).
  */
 import { ProviderError } from "@/lib/action-result";
 import { getPageAccessToken, mapMetaError } from "@/lib/providers/meta-graph/real";
 import { META_GRAPH_BASE } from "@/lib/providers/meta-graph/version";
+import { publishTikTok, tiktokPrivacyPreference } from "@/lib/providers/tiktok";
 import type { PublishInput, PublishMedia, PublishResult, SocialPublisher } from "./types";
 
 const GRAPH_BASE = META_GRAPH_BASE;
@@ -135,6 +136,12 @@ export const realPublisher: SocialPublisher = {
   async publish(input) {
     if (input.platform === "INSTAGRAM") return publishInstagram(input);
     if (input.platform === "FACEBOOK") return publishFacebook(input);
-    throw new ProviderError("tiktok", "PERMISSION", "Publikasi TikTok belum tersedia — menunggu persetujuan Content Posting API");
+    return publishTikTok({
+      accessToken: input.accessToken,
+      text: input.text,
+      media: input.media,
+      settings: input.tiktok,
+      preferredPrivacy: tiktokPrivacyPreference(),
+    });
   },
 };

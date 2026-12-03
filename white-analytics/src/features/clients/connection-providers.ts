@@ -11,6 +11,7 @@ import {
 
 export const CARD_PROVIDERS = [
   "META",
+  "TIKTOK",
   "GOOGLE",
   "GOOGLE_ADS",
   "TIKTOK_ADS",
@@ -47,6 +48,17 @@ export const CONNECTION_PROVIDERS: Record<CardProvider, ConnectionProviderDef> =
     scopesLabel: "Baca insight Instagram dan Facebook, baca iklan Meta, terbitkan post.",
     connectedMessage: "Meta berhasil dihubungkan.",
     adPlatform: "META",
+  },
+  TIKTOK: {
+    provider: "TIKTOK",
+    title: "TikTok",
+    description: "Akun TikTok klien untuk menerbitkan video dan foto dari composer.",
+    connectLabel: "Hubungkan TikTok",
+    icon: "tiktok",
+    slug: "tiktok",
+    scopesLabel: "Baca profil dasar akun TikTok, terbitkan video dan foto.",
+    connectedMessage: "TikTok berhasil dihubungkan.",
+    adPlatform: null,
   },
   GOOGLE: {
     provider: "GOOGLE",

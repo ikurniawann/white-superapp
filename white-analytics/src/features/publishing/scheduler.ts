@@ -8,6 +8,7 @@ import { isDemoConnectionId } from "@/lib/providers/meta-oauth";
 import { runInDemoMode } from "@/lib/demo-mode";
 import { buildUtmUrl, captionFor, isPlatform, MAX_PUBLISH_ATTEMPTS, parseUtm, resolvePostOutcome, type Platform } from "@/features/publishing/lib";
 import { p } from "@/features/publishing/strings";
+import { parseTikTokSettings } from "@/features/publishing/tiktok-options";
 import { t } from "@/i18n/id";
 
 export type PublishPostResult = {
@@ -75,11 +76,20 @@ async function publishPostInner(postId: string, opts: PublishPostOptions): Promi
     await db.postTarget.updateMany({ where: { id: { in: pending.map((tg) => tg.id) } }, data: { status: "PUBLISHING" } });
   }
 
-  // Klien "nyata" = kredensial app Meta ada DAN klien punya koneksi Meta hasil login asli.
-  // Klien demo (tanpa koneksi, atau hanya koneksi simulasi) tetap memakai publisher mock.
+  // Klien "nyata" = kredensial app sebuah platform ada DAN klien punya koneksi platform itu hasil
+  // login asli (Meta untuk IG/FB, TikTok untuk TikTok). Klien demo (tanpa koneksi, atau hanya
+  // koneksi simulasi) tetap memakai publisher mock.
+  const realProviders = (
+    await db.connection.findMany({
+      where: { clientId: post.client.id, provider: { in: ["META", "TIKTOK"] }, NOT: { accountId: { startsWith: "demo-" } } },
+      select: { provider: true },
+      distinct: ["provider"],
+    })
+  ).map((c) => c.provider);
   const realClient =
-    isPublisherConfigured() &&
-    (await db.connection.count({ where: { clientId: post.client.id, provider: "META", NOT: { accountId: { startsWith: "demo-" } } } })) > 0;
+    (isPublisherConfigured("INSTAGRAM") && realProviders.includes("META")) ||
+    (isPublisherConfigured("TIKTOK") && realProviders.includes("TIKTOK"));
+  const tiktokSettings = parseTikTokSettings(post.utm);
   let simulated = false;
 
   for (const tg of pending) {
@@ -88,13 +98,15 @@ async function publishPostInner(postId: string, opts: PublishPostOptions): Promi
     if (link && !text.includes(link)) text = text.trim() ? `${text.trim()}\n\n${link}` : link;
     const conn = tg.account.connection;
     const linked = Boolean(conn && !isDemoConnectionId(conn.accountId));
-    // Klien nyata tidak pernah dipublikasikan lewat mock: akun yang belum tertaut gagal dengan
-    // pesan jelas, TikTok ditolak real publisher, token kedaluwarsa jadi TOKEN_EXPIRED.
-    const useReal = realClient || (isPublisherConfigured() && linked);
+    // Klien nyata tidak pernah dipublikasikan lewat mock: platform tanpa kredensial dan akun yang
+    // belum tertaut gagal dengan pesan jelas, token kedaluwarsa jadi TOKEN_EXPIRED.
+    const platformReady = isPublisherConfigured(platform);
+    const useReal = realClient || (platformReady && linked);
     const publisher = useReal ? socialPublisher : mockPublisher;
     if (!useReal) simulated = true;
     try {
-      if (useReal && platform !== "TIKTOK" && !linked) throw new Error(p.accountNotLinked);
+      if (useReal && !platformReady) throw new Error(p.platformNotConfigured(platform));
+      if (useReal && !linked) throw new Error(platform === "TIKTOK" ? p.accountNotLinkedTikTok : p.accountNotLinked);
       const resolved = useReal && linked ? await getConnectionToken(tg.account.connectionId) : null;
       const input: PublishInput = {
         platform,
@@ -104,6 +116,7 @@ async function publishPostInner(postId: string, opts: PublishPostOptions): Promi
         media,
         linkUrl: link ?? undefined,
         firstComment: platform === "INSTAGRAM" ? (post.firstComment ?? undefined) : undefined,
+        tiktok: platform === "TIKTOK" ? tiktokSettings : undefined,
       };
       const res = await publisher.publish(input);
       await db.postTarget.update({

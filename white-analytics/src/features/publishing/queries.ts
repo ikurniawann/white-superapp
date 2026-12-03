@@ -6,6 +6,7 @@ import { bestPostingTimes, postStatusCounts, type PostStatusKey } from "@/lib/me
 import { truncate } from "@/lib/format";
 import { isPlatform, parseUtm, postInstant, type Platform, type PostStatus, type Utm } from "@/features/publishing/lib";
 import { nextOccurrences } from "@/features/publishing/time";
+import { parseTikTokSettings, type TikTokPostSettings } from "@/features/publishing/tiktok-options";
 
 // ── types (serializable) ──────────────────────────────────────
 
@@ -64,6 +65,8 @@ export type PostDetail = {
   firstComment: string | null;
   labels: string[];
   utm: Utm;
+  /** TikTok privacy and interaction settings (stored inside the utm JSON), null when none. */
+  tiktok: TikTokPostSettings | null;
   reviewNote: string | null;
   createdAt: string;
   updatedAt: string;
@@ -210,6 +213,7 @@ export const getPostDetail = cache(async (clientId: string, postId: string): Pro
     firstComment: post.firstComment,
     labels: post.labels,
     utm: parseUtm(post.utm),
+    tiktok: parseTikTokSettings(post.utm),
     reviewNote: post.reviewNote,
     createdAt: post.createdAt.toISOString(),
     updatedAt: post.updatedAt.toISOString(),

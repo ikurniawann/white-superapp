@@ -4,6 +4,7 @@ import { metaConfigured } from "@/lib/providers/meta-oauth";
 import { isGoogleAdsConfigured } from "@/lib/providers/google-ads";
 import { isShopeeConfigured } from "@/lib/providers/shopee-ads";
 import { isTikTokAdsConfigured } from "@/lib/providers/tiktok-ads";
+import { isTikTokConfigured } from "@/lib/providers/tiktok";
 import type { CardProvider } from "@/features/clients/connection-providers";
 
 /**
@@ -13,6 +14,7 @@ import type { CardProvider } from "@/features/clients/connection-providers";
 export function getConnectionConfigured(): Record<CardProvider, boolean> {
   return {
     META: metaConfigured(),
+    TIKTOK: isTikTokConfigured(),
     GOOGLE: googleConfigured(),
     GOOGLE_ADS: isGoogleAdsConfigured(),
     TIKTOK_ADS: isTikTokAdsConfigured(),

@@ -8,6 +8,8 @@ import { isGoogleAdsConfigured } from "@/lib/providers/google-ads";
 import { isTikTokAdsConfigured } from "@/lib/providers/tiktok-ads";
 import { isShopeeConfigured, shopeePartner } from "@/lib/providers/shopee-ads";
 import { refreshShopeeToken } from "@/lib/providers/shopee-ads/oauth";
+import { isTikTokConfigured, tiktokClientCredentials } from "@/lib/providers/tiktok";
+import { refreshTikTokToken } from "@/lib/providers/tiktok/oauth";
 import type { ConnectionProvider } from "@/generated/prisma/client";
 
 /**
@@ -21,6 +23,7 @@ import type { ConnectionProvider } from "@/generated/prisma/client";
  * Ad providers: GOOGLE_ADS refreshes like GOOGLE; SHOPEE refreshes with its
  * rotating refresh token (the new one is stored); TIKTOK_ADS advertiser tokens
  * do not expire (expiresAt stays null), so they never reach the refresh path.
+ * TIKTOK (posting) refreshes like SHOPEE: TikTok rotates the refresh token.
  */
 export type ResolvedToken = { token: string; connectionId: string };
 
@@ -52,6 +55,18 @@ export async function getConnectionToken(connectionId: string | null | undefined
     });
     return { token: fresh.accessToken, connectionId: c.id };
   }
+  if (c.provider === "TIKTOK" && c.refreshTokenEnc) {
+    const fresh = await refreshTikTokToken({ ...tiktokClientCredentials(), refreshToken: decrypt(c.refreshTokenEnc) });
+    await db.connection.update({
+      where: { id: c.id },
+      data: {
+        accessTokenEnc: encrypt(fresh.accessToken),
+        ...(fresh.refreshToken ? { refreshTokenEnc: encrypt(fresh.refreshToken) } : {}),
+        expiresAt: fresh.expiresIn ? new Date(Date.now() + fresh.expiresIn * 1000) : null,
+      },
+    });
+    return { token: fresh.accessToken, connectionId: c.id };
+  }
   if (c.provider === "SHOPEE" && c.refreshTokenEnc) {
     const fresh = await refreshShopeeToken({ ...shopeePartner(), refreshToken: decrypt(c.refreshTokenEnc), shopId: c.accountId });
     await db.connection.update({
@@ -80,8 +95,9 @@ function providerConfigured(provider: ConnectionProvider): boolean {
       return isShopeeConfigured();
     case "META":
       return metaConfigured();
+    case "TIKTOK":
+      return isTikTokConfigured();
     default:
-      // TIKTOK (posting) is resolved by its own publisher, not by sync jobs.
       return false;
   }
 }

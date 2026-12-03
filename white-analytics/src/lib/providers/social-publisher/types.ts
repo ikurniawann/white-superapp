@@ -1,3 +1,5 @@
+import type { TikTokPostSettings } from "@/lib/providers/tiktok/types";
+
 /**
  * Social publisher adapter — shared contract for the real Meta Graph
  * implementation and the deterministic mock.
@@ -19,6 +21,8 @@ export type PublishInput = {
   linkUrl?: string;
   /** Instagram: posted as the first comment right after publishing. */
   firstComment?: string;
+  /** TikTok: privacy and interaction settings chosen in the composer. */
+  tiktok?: TikTokPostSettings | null;
 };
 
 export type PublishResult = {

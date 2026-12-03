@@ -19,7 +19,7 @@ export const PUBLISHING_GUIDE: GuideSection = {
         },
         {
           title: "Kirim untuk review",
-          text: "Simpan sebagai draf kapan saja. Saat siap, kirim untuk review — penyetuju mendapat notifikasi di lonceng. Aturan platform (Instagram wajib media, TikTok tepat satu video, batas karakter) dicek di tahap ini.",
+          text: "Simpan sebagai draf kapan saja. Saat siap, kirim untuk review — penyetuju mendapat notifikasi di lonceng. Aturan platform (Instagram wajib media, TikTok satu video atau foto saja, batas karakter, privasi TikTok) dicek di tahap ini.",
         },
         {
           title: "Setujui atau tolak",

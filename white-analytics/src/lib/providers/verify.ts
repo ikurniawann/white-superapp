@@ -3,6 +3,7 @@ import { fetchApifyUsage } from "@/lib/providers/apify/client";
 import { META_GRAPH_BASE } from "@/lib/providers/meta-graph/version";
 import { normalizeCustomerId } from "@/lib/providers/google-ads/request";
 import { TIKTOK_ADS_BASE } from "@/lib/providers/tiktok-ads/request";
+import { TIKTOK_TOKEN_URL, buildClientCredentialsBody } from "@/lib/providers/tiktok/request";
 import { buildShopeeUrl, shopeeBaseUrl, shopeeTimestamp } from "@/lib/providers/shopee-ads/request";
 
 /**
@@ -158,6 +159,33 @@ export async function verifyTikTokAds(appId: string, secret: string): Promise<Ve
     if (/auth[_ ]?code/i.test(msg)) return { ok: true, message: "App ID dan secret TikTok dikenali." };
     if (/app[_ ]?id|secret|app not exist/i.test(msg)) return { ok: false, message: `TikTok menolak: ${msg}` };
     return { ok: false, message: msg ? `Belum bisa dipastikan. TikTok menjawab: ${msg}` : "TikTok tidak memberi jawaban yang jelas." };
+  } catch (e) {
+    return { ok: false, message: `Tidak bisa menghubungi TikTok: ${errMessage(e)}` };
+  }
+}
+
+/**
+ * TikTok posting app (Login Kit): a client_credentials token proves the client
+ * key + secret match. `unauthorized_client` / `unsupported_grant_type` come
+ * after the client authenticated, so the pair is still right.
+ */
+export async function verifyTikTokApp(clientKey: string, clientSecret: string): Promise<VerifyResult> {
+  try {
+    const { status, json } = await get(TIKTOK_TOKEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "Cache-Control": "no-cache" },
+      body: buildClientCredentialsBody({ clientKey, clientSecret }),
+    });
+    const body = json as { access_token?: string; error?: string; error_description?: string } | null;
+    if (status === 200 && body?.access_token) return { ok: true, message: "Client key dan secret TikTok valid." };
+    if (body?.error === "unauthorized_client" || body?.error === "unsupported_grant_type") {
+      return { ok: true, message: "Client key dan secret TikTok dikenali." };
+    }
+    if (body?.error === "invalid_client") return { ok: false, message: "Client key atau client secret TikTok salah." };
+    return {
+      ok: false,
+      message: body?.error ? `TikTok menolak: ${body.error_description || body.error}` : `TikTok menjawab status ${status}.`,
+    };
   } catch (e) {
     return { ok: false, message: `Tidak bisa menghubungi TikTok: ${errMessage(e)}` };
   }

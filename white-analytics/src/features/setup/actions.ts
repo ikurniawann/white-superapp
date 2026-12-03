@@ -15,6 +15,7 @@ import {
   verifyOpenRouter,
   verifyShopee,
   verifyTikTokAds,
+  verifyTikTokApp,
   type VerifyResult,
 } from "@/lib/providers/verify";
 import { INTEGRATIONS, INTEGRATION_KEYS, META_REVIEW_STATUSES, sanitizeExtra, type IntegrationKey } from "@/features/setup/integrations";
@@ -63,8 +64,7 @@ async function runVerify(key: IntegrationKey, publicId: string | null, secret: s
     case "SHOPEE":
       return publicId ? verifyShopee(publicId, secret, process.env.SHOPEE_REGION ?? null) : { ok: false, message: ts.shopeePartnerId };
     case "TIKTOK":
-      // The posting app is checked when Tahap 6 adds its card; a stored pair is all we can say for now.
-      return { ok: false, message: ts.notVerifiable };
+      return publicId ? verifyTikTokApp(publicId, secret) : { ok: false, message: ts.tiktokClientKey };
   }
 }
 

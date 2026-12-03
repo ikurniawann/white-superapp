@@ -21,6 +21,8 @@ import { MediaPicker } from "./media-picker";
 import { ExtrasFields, LinkUtmFields } from "./link-utm";
 import { SchedulePicker } from "./schedule-picker";
 import { PostPreview } from "./preview";
+import { TikTokSettings } from "./tiktok-settings";
+import { DEFAULT_TIKTOK_SETTINGS, type TikTokPostSettings } from "@/features/publishing/tiktok-options";
 
 type Props = {
   clientId: string;
@@ -74,10 +76,13 @@ export function Composer({ clientId, slug, timezone, today, accounts, library: i
   const [labels, setLabels] = React.useState<string[]>(initial?.labels ?? []);
   const [date, setDate] = React.useState(initialSchedule?.date ?? "");
   const [time, setTime] = React.useState(initialSchedule?.time ?? "");
+  const [tiktok, setTiktok] = React.useState<TikTokPostSettings>(initial?.tiktok ?? DEFAULT_TIKTOK_SETTINGS);
   const [attemptedMode, setAttemptedMode] = React.useState<"draft" | "review" | null>(null);
 
   const selectedAccounts = accounts.filter((a) => targetIds.includes(a.id));
   const platforms = PLATFORMS.filter((pl) => selectedAccounts.some((a) => a.platform === pl));
+  const tiktokAccountIds = selectedAccounts.filter((a) => a.platform === "TIKTOK").map((a) => a.id);
+  const tiktokSelected = tiktokAccountIds.length > 0;
   const [previewPlatform, setPreviewPlatform] = React.useState<Platform>(platforms[0] ?? "INSTAGRAM");
   const activePreview = platforms.includes(previewPlatform) ? previewPlatform : platforms[0];
   const previewAccount = selectedAccounts.find((a) => a.platform === activePreview);
@@ -87,6 +92,7 @@ export function Composer({ clientId, slug, timezone, today, accounts, library: i
     media: media.map((m) => ({ kind: m.kind })),
     linkUrl,
     firstComment,
+    tiktok: tiktokSelected ? tiktok : null,
   }, { level: attemptedMode === "review" ? "full" : "draft" }).issues : [];
   const issuesFor = (field: string) => Array.from(new Set(currentIssues.filter((issue) => issue.field === field).map(issueLabel)));
   const fieldErrors = (field: string) => {
@@ -124,6 +130,7 @@ export function Composer({ clientId, slug, timezone, today, accounts, library: i
     firstComment: platforms.includes("INSTAGRAM") ? firstComment.trim() || null : null,
     labels,
     scheduledAt: date && time ? fromZoned(date, time, timezone).toISOString() : null,
+    tiktok: tiktokSelected ? tiktok : null,
   });
 
   const submit = (mode: "draft" | "review") => {
@@ -135,6 +142,7 @@ export function Composer({ clientId, slug, timezone, today, accounts, library: i
         media: media.map((m) => ({ kind: m.kind })),
         linkUrl,
         firstComment,
+        tiktok: tiktokSelected ? tiktok : null,
       },
       { level: mode === "review" ? "full" : "draft" },
     );
@@ -211,6 +219,19 @@ export function Composer({ clientId, slug, timezone, today, accounts, library: i
         </Block></div>
 
         <div id="composer-firstComment"><Block index="05" title={p.sectionExtras}>
+          {tiktokSelected ? (
+            <div className="mb-5">
+              <TikTokSettings
+                clientId={clientId}
+                accountIds={tiktokAccountIds}
+                value={tiktok}
+                onChange={setTiktok}
+                isPhotoPost={media.length > 0 && media.every((m) => m.kind === "IMAGE")}
+                disabled={disabled}
+              />
+              {fieldErrors("tiktok")}
+            </div>
+          ) : null}
           <ExtrasFields showFirstComment={platforms.includes("INSTAGRAM")} firstComment={firstComment} onFirstComment={setFirstComment} labels={labels} onLabels={setLabels} disabled={disabled} />
           {fieldErrors("firstComment")}
         </Block></div>

@@ -61,11 +61,15 @@ describe("validatePost", () => {
     expect(ig([img, vid]).issues.map((i) => i.message)).toContain(V.igCarouselVideo);
     expect(ig(Array(11).fill(img)).ok).toBe(false);
   });
-  it("TikTok requires exactly one video; Facebook may be text-only", () => {
-    const tt = (media: { kind: "IMAGE" | "VIDEO" }[]) => validatePost({ body: "x", targets: [{ platform: "TIKTOK" }], media }, { now: NOW });
+  it("TikTok takes one video or 1-35 photos; Facebook may be text-only", () => {
+    const tt = (media: { kind: "IMAGE" | "VIDEO" }[]) =>
+      validatePost({ body: "x", targets: [{ platform: "TIKTOK" }], media, tiktok: { privacyLevel: "SELF_ONLY" } }, { now: NOW });
     expect(tt([vid]).ok).toBe(true);
-    expect(tt([img]).issues[0]!.message).toBe(V.tiktokOneVideo);
+    expect(tt([img]).ok).toBe(true);
+    expect(tt([img, img, img]).ok).toBe(true);
+    expect(tt([img, vid]).issues[0]!.message).toBe(V.tiktokMedia);
     expect(tt([vid, vid]).ok).toBe(false);
+    expect(tt(Array(36).fill(img)).ok).toBe(false);
     expect(validatePost({ body: "teks saja", targets: [{ platform: "FACEBOOK" }], media: [] }, { now: NOW }).ok).toBe(true);
     expect(validatePost({ body: "", targets: [{ platform: "FACEBOOK" }], media: [] }, { now: NOW }).issues[0]!.message).toBe(V.emptyPost);
   });

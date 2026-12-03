@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { Bot, Globe, Megaphone, Music2, ShoppingBag, Sparkles } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { StatusBadge } from "@/components/dashboard/status-badge";
+import { Bot, Globe, Megaphone, ShoppingBag, Sparkles } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { WizardShell } from "@/features/clients/components/wizard/wizard-shell";
 import { PlatformIcon } from "@/features/social/components/platform-icon";
@@ -55,19 +54,20 @@ export default async function SetupPage(props: PageProps<"/setup">) {
                 redirectUri={`${appUrl}/api/connections/meta/callback`}
               />
               <MetaReviewChecklist initial={overview.metaReview} />
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                    <Music2 className="size-4 text-muted-foreground" /> {ts.tiktokTitle}
-                    <StatusBadge kind="neutral">{ts.modeDemo}</StatusBadge>
-                  </CardTitle>
-                  <CardDescription className="text-xs">{ts.tiktokDesc}</CardDescription>
-                </CardHeader>
-                <CardContent className="text-xs text-muted-foreground">
-                  <PlatformIcon platform="TIKTOK" className="mr-1.5 inline size-3.5" />
-                  {ts.tiktokMode}
-                </CardContent>
-              </Card>
+              <CredentialCard
+                integration="TIKTOK"
+                status={statuses.TIKTOK}
+                icon={<PlatformIcon platform="TIKTOK" className="size-4" />}
+                labels={{
+                  title: ts.tiktokTitle,
+                  description: ts.tiktokDesc,
+                  publicLabel: ts.tiktokClientKey,
+                  secretLabel: ts.tiktokClientSecret,
+                  publicPlaceholder: "aw1b2c3d4e5f6g7h",
+                  where: `${ts.tiktokWhere} ${ts.tiktokRedirectHint}`,
+                }}
+                redirectUri={`${appUrl}/api/connections/tiktok/callback`}
+              />
             </>
           ) : null}
 

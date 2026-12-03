@@ -13,7 +13,7 @@ import { AD_PLATFORMS } from "@/lib/providers/ads-platform/types";
 
 describe("connection provider registry", () => {
   it("has one entry per card provider with unique slugs", () => {
-    expect(CARD_PROVIDERS).toEqual(["META", "GOOGLE", "GOOGLE_ADS", "TIKTOK_ADS", "SHOPEE"]);
+    expect(CARD_PROVIDERS).toEqual(["META", "TIKTOK", "GOOGLE", "GOOGLE_ADS", "TIKTOK_ADS", "SHOPEE"]);
     const slugs = CARD_PROVIDERS.map((p) => CONNECTION_PROVIDERS[p].slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const p of CARD_PROVIDERS) {
@@ -30,6 +30,9 @@ describe("connection provider registry", () => {
     expect(demoAccountId("META")).toBe("demo-meta");
     expect(demoAccountId("GOOGLE")).toBe("demo-google");
     expect(demoAccountId("SHOPEE")).toBe("demo-shopee");
+    expect(connectStartPath("TIKTOK", "kopi")).toBe("/api/connections/tiktok/start?client=kopi");
+    expect(demoAccountId("TIKTOK")).toBe("demo-tiktok");
+    expect(CONNECTION_PROVIDERS.TIKTOK.adPlatform).toBeNull();
   });
 
   it("round-trips the ?connected= value", () => {

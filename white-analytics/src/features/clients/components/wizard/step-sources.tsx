@@ -48,6 +48,7 @@ export function StepSources({
   const needsMeta = show.social || adChannels.includes("META");
   const providers: CardProvider[] = [
     ...(needsMeta ? (["META"] as const) : []),
+    ...(show.social ? (["TIKTOK"] as const) : []),
     ...(show.seo ? (["GOOGLE"] as const) : []),
     ...adProviders,
   ];

@@ -96,7 +96,11 @@ export function ReportSummary({
             )}
           </div>
         )}
-        {error ? <p className="text-sm text-destructive">{error}</p> : <p className="text-xs text-muted-foreground">{c.summaryHint}</p>}
+        {error ? (
+          <p className="text-sm text-destructive">{error}</p>
+        ) : (
+          <p className="text-xs text-muted-foreground">{c.summaryHint}</p>
+        )}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" disabled={pending} onClick={() => setEditing(false)}>
             {t.common.cancel}

@@ -4,7 +4,8 @@ import * as React from "react";
 import { useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Download, Loader2, Sparkles, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Download, FileSearch, Loader2, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import {
   AlertDialog,
@@ -21,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/dashboard/data-table";
 import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
 import { deleteReport } from "@/features/reports/actions";
 import { formatDate, formatDateRange } from "@/lib/format";
 import { t } from "@/i18n/id";
@@ -34,6 +36,7 @@ export type ReportRow = {
   modules: string[];
   language: string;
   hasAiSummary: boolean;
+  status: "DRAFT" | "FINAL";
   createdByName: string | null;
   createdAt: string; // ISO
 };
@@ -88,13 +91,13 @@ function DeleteButton({ slug, id }: { slug: string; id: string }) {
 }
 
 /** Fires the "report created" toast once after the builder redirect. */
-function CreatedToast() {
+export function CreatedToast({ message = t.reports.generated }: { message?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const created = searchParams.get("created");
   React.useEffect(() => {
     if (!created) return;
-    toast.success(t.reports.generated);
+    toast.success(message);
     const params = new URLSearchParams(searchParams.toString());
     params.delete("created");
     router.replace(`?${params.toString()}`, { scroll: false });
@@ -118,12 +121,24 @@ export function ReportHistoryTable({
       header: t.reports.reportTitle,
       cell: ({ row }) => (
         <span className="flex items-center gap-2 font-medium">
-          {row.original.title}
+          <Link href={`/clients/${slug}/reports/${row.original.id}`} className="hover:underline">
+            {row.original.title}
+          </Link>
           {row.original.hasAiSummary ? (
             <Sparkles className="size-3.5 shrink-0 text-muted-foreground" aria-label={t.reports.aiInsight} />
           ) : null}
         </span>
       ),
+    },
+    {
+      accessorKey: "status",
+      header: rs.history.status,
+      cell: ({ row }) =>
+        row.original.status === "FINAL" ? (
+          <StatusBadge kind="good">{rs.review.final}</StatusBadge>
+        ) : (
+          <StatusBadge kind="warning">{rs.review.draft}</StatusBadge>
+        ),
     },
     {
       id: "period",
@@ -167,8 +182,13 @@ export function ReportHistoryTable({
       cell: ({ row }) => (
         <span className="flex items-center justify-end gap-1">
           <Button asChild variant="outline" size="xs">
+            <Link href={`/clients/${slug}/reports/${row.original.id}`}>
+              <FileSearch className="size-3.5" /> {rs.history.open}
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="xs">
             <a href={`/api/reports/${row.original.id}/pdf`}>
-              <Download className="size-3.5" /> {t.reports.downloadPdf}
+              <Download className="size-3.5" /> {row.original.status === "FINAL" ? t.reports.downloadPdf : rs.review.downloadDraft}
             </a>
           </Button>
           {canManage ? <DeleteButton slug={slug} id={row.original.id} /> : null}

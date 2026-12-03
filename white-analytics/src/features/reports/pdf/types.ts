@@ -38,6 +38,8 @@ export type PdfModuleBlock = {
   chart: PdfChart | null;
   tables: PdfTable[];
   sections: PdfSection[];
+  /** Team note written while reviewing the draft (text only). */
+  note?: string | null;
 };
 
 export type ReportPdfData = {
@@ -50,4 +52,6 @@ export type ReportPdfData = {
   generatedLabel: string;
   modules: PdfModuleBlock[];
   aiSummary: string | null;
+  /** DRAFT reports print a watermark on every page. */
+  draft?: boolean;
 };

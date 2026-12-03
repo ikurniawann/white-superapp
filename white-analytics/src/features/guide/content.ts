@@ -211,10 +211,11 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       {
         kind: "steps",
         items: [
-          { title: "Buat laporan PDF", text: "Menu Laporan → tab “Buat laporan”. Pilih modul, periode mengikuti filter global, lalu unduh. Riwayat laporan tersimpan di tab sebelahnya." },
+          { title: "Buat laporan PDF", text: "Menu Laporan → tab “Buat laporan”. Pilih modul, periode mengikuti filter global, lalu buat draft. Angka dibekukan saat draft dibuat." },
+          { title: "Cek dan finalkan", text: "Buka laporan dari tab Riwayat. Koreksi teks analisa, butir rencana aksi, dan catatan per modul, atau sembunyikan bagian yang tidak perlu. Angka tidak bisa diubah; “Muat ulang angka” mengambil data sinkron terbaru. PDF draft bertanda air DRAFT. Setelah “Finalkan”, PDF bersih dan laporan tidak bisa diubah lagi." },
           { title: "Ringkasan strategis", text: "Analisa naratif berbasis angka periode terpilih. Bisa disertakan ke dalam PDF." },
           { title: "Tautan klien", text: "Tab “Link klien” → aktifkan, salin URL. Tambahkan PIN 6 digit bila perlu. Klien hanya bisa melihat; tidak ada tombol ubah dan tidak ada data akun lain." },
-          { title: "Laporan otomatis", text: "Tab Riwayat → Laporan otomatis. Atur jadwal mingguan (tiap Senin, untuk minggu lalu) atau bulanan (tiap tanggal 1, untuk bulan lalu). Laporan dan ringkasan AI dibuat sendiri, lalu tim mendapat notifikasi. “Jalankan sekarang” membuat laporan periode terakhir saat itu juga." },
+          { title: "Laporan otomatis", text: "Tab Riwayat → Laporan otomatis. Atur jadwal mingguan (tiap Senin, untuk minggu lalu) atau bulanan (tiap tanggal 1, untuk bulan lalu). Laporan dan ringkasan AI dibuat sendiri sebagai draft, lalu manager klien mendapat notifikasi “Laporan perlu dicek”. “Jalankan sekarang” membuat laporan periode terakhir saat itu juga." },
         ],
       },
     ],

@@ -245,6 +245,7 @@ export type ReportListRow = {
   language: string;
   compare: boolean;
   hasAiSummary: boolean;
+  status: "DRAFT" | "FINAL";
   createdByName: string | null;
   createdAt: Date;
 };
@@ -265,7 +266,18 @@ export const listReports = cache(async (clientId: string): Promise<ReportListRow
     language: r.language,
     compare: r.compare,
     hasAiSummary: Boolean(r.aiSummary),
+    status: r.status,
     createdByName: r.createdBy?.name ?? null,
     createdAt: r.createdAt,
   }));
+});
+
+/** One report of a client with the names of whoever edited and finalized it. */
+export const getReportDetail = cache(async (clientId: string, id: string) => {
+  const report = await db.report.findFirst({ where: { id, clientId } });
+  if (!report) return null;
+  const userIds = [report.editedById, report.finalizedById].filter((x): x is string => Boolean(x));
+  const users = userIds.length ? await db.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } }) : [];
+  const nameOf = (uid: string | null) => (uid ? (users.find((u) => u.id === uid)?.name ?? null) : null);
+  return { ...report, editedByName: nameOf(report.editedById), finalizedByName: nameOf(report.finalizedById) };
 });

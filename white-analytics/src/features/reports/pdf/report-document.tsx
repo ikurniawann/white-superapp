@@ -54,6 +54,8 @@ const styles = StyleSheet.create({
   tableRow: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: FAINT, paddingVertical: 4 },
   thText: { fontFamily: "Helvetica-Bold", fontSize: 8 },
   tdText: { fontSize: 8.5 },
+  draftWrap: { position: "absolute", top: 330, left: 0, right: 0, alignItems: "center" },
+  draftText: { fontFamily: "Helvetica-Bold", fontSize: 110, color: "#d9d9de", opacity: 0.55, letterSpacing: 8, transform: "rotate(-35deg)" },
 });
 
 function Footer({ data }: { data: ReportPdfData }) {
@@ -62,6 +64,30 @@ function Footer({ data }: { data: ReportPdfData }) {
     <View style={styles.footer} fixed>
       <Text>{safe(`${L.footer} · ${data.clientName}`)}</Text>
       <Text render={({ pageNumber, totalPages }) => safe(`${L.page} ${pageNumber} / ${totalPages}`)} />
+    </View>
+  );
+}
+
+/** Diagonal "DRAFT" across every page of a draft; FINAL prints clean. */
+function DraftMark({ data }: { data: ReportPdfData }) {
+  if (!data.draft) return null;
+  return (
+    <View fixed style={styles.draftWrap}>
+      <Text style={styles.draftText}>{safe(pdfLabels[data.lang].draftMark)}</Text>
+    </View>
+  );
+}
+
+/** Team note under a module's numbers. */
+function Note({ text, lang }: { text: string; lang: ReportPdfData["lang"] }) {
+  return (
+    <View style={{ marginTop: 18, borderLeftWidth: 2, borderLeftColor: INK, backgroundColor: BG, paddingVertical: 8, paddingHorizontal: 10 }} wrap={false}>
+      <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 9, marginBottom: 4 }}>{safe(pdfLabels[lang].teamNote)}</Text>
+      {text.split(/\r?\n/).filter((l) => l.trim()).map((line, i) => (
+        <Text key={i} style={{ fontSize: 9, lineHeight: 1.45 }}>
+          {safe(line)}
+        </Text>
+      ))}
     </View>
   );
 }
@@ -272,9 +298,10 @@ function CoverPage({ data }: { data: ReportPdfData }) {
   const L = pdfLabels[data.lang];
   return (
     <Page size="A4" style={styles.cover}>
+      <DraftMark data={data} />
       <Logo />
       <View style={{ marginTop: 140 }}>
-        <Text style={styles.label}>{safe(L.report.toUpperCase())}</Text>
+        <Text style={styles.label}>{safe(data.draft ? `${L.report} · ${L.draftNote}`.toUpperCase() : L.report.toUpperCase())}</Text>
         <Text style={styles.h1}>{safe(data.title)}</Text>
       </View>
       <View style={{ marginTop: 28, borderTopWidth: 1, borderTopColor: INK, paddingTop: 16, gap: 12 }}>
@@ -330,6 +357,8 @@ function ModulePage({ block, data }: { block: PdfModuleBlock; data: ReportPdfDat
       {block.sections.map((sec, i) => (
         <Section key={i} section={sec} />
       ))}
+      {block.note ? <Note text={block.note} lang={data.lang} /> : null}
+      <DraftMark data={data} />
       <Footer data={data} />
     </Page>
   );
@@ -349,10 +378,12 @@ export function ReportDocument({ data }: { data: ReportPdfData }) {
             <Text style={styles.h2}>{safe(L.executiveSummary)}</Text>
           </View>
           <MarkdownPdf text={data.aiSummary} />
+          <DraftMark data={data} />
           <Footer data={data} />
         </Page>
       ) : null}
       <Page size="A4" style={styles.cover}>
+        <DraftMark data={data} />
         <View style={{ marginTop: 240, alignItems: "center", gap: 10 }}>
           <View style={{ width: 10, height: 10, backgroundColor: INK, borderRadius: 5 }} />
           <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 20 }}>{safe(L.closing)}</Text>

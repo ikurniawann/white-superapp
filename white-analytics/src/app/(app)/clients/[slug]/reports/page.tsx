@@ -21,6 +21,7 @@ import { toISODate } from "@/lib/dates";
 import { formatCompact, formatCurrency, formatDateRange, formatNumber, formatPercent } from "@/lib/format";
 import { t } from "@/i18n/id";
 import { rs } from "@/features/reports/strings";
+import { defaultReportTitle } from "@/features/reports/title";
 import { withClientMode } from "@/lib/client-mode";
 
 const TABS = ["builder", "history", "insight", "share"] as const;
@@ -30,10 +31,6 @@ export async function generateMetadata(props: PageProps<"/clients/[slug]/reports
   const { slug } = await props.params;
   const { client } = await requireClientAccess(slug);
   return { title: `${client.name} · ${t.reports.title}` };
-}
-
-function monthTitle(d: Date): string {
-  return new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" }).format(d);
 }
 
 async function ReportsPageInner(props: PageProps<"/clients/[slug]/reports">) {
@@ -105,7 +102,6 @@ async function ReportsPageInner(props: PageProps<"/clients/[slug]/reports">) {
         <BuilderTab
           slug={slug}
           clientId={client.id}
-          clientName={client.name}
           currency={client.currency}
           range={range}
           previous={previous}
@@ -142,7 +138,6 @@ async function ReportsPageInner(props: PageProps<"/clients/[slug]/reports">) {
 async function BuilderTab({
   slug,
   clientId,
-  clientName,
   currency,
   range,
   previous,
@@ -153,7 +148,6 @@ async function BuilderTab({
 }: {
   slug: string;
   clientId: string;
-  clientName: string;
   currency: string;
   range: { from: Date; to: Date };
   previous: { from: Date; to: Date };
@@ -223,7 +217,8 @@ async function BuilderTab({
   return (
     <ReportBuilderForm
       slug={slug}
-      defaultTitle={`Laporan ${monthTitle(range.to)} — ${clientName}`}
+      defaultTitle={defaultReportTitle(range)}
+      insightId={insight?.id ?? null}
       from={from}
       to={to}
       rangeLabel={rangeLabel}
@@ -298,6 +293,7 @@ async function HistoryTab({
     modules: r.modules,
     language: r.language,
     hasAiSummary: r.hasAiSummary,
+    status: r.status,
     createdByName: r.createdByName,
     createdAt: r.createdAt.toISOString(),
   }));

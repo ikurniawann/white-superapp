@@ -33,6 +33,7 @@ const MODULE_OPTIONS: { key: ModuleKey; label: string }[] = [
 export function ReportBuilderForm({
   slug,
   defaultTitle,
+  insightId,
   from,
   to,
   rangeLabel,
@@ -43,6 +44,8 @@ export function ReportBuilderForm({
 }: {
   slug: string;
   defaultTitle: string;
+  /** The OVERVIEW insight in the preview; the report reuses it instead of calling the AI again. */
+  insightId: string | null;
   from: string;
   to: string;
   rangeLabel: string;
@@ -59,6 +62,14 @@ export function ReportBuilderForm({
   const [includeAi, setIncludeAi] = React.useState(true);
   const [compare, setCompare] = React.useState(compareDefault);
   const [language, setLanguage] = React.useState("id");
+  // The title follows the period until the user types their own.
+  const [title, setTitle] = React.useState(defaultTitle);
+  const [customTitle, setCustomTitle] = React.useState(false);
+  const [prevDefaultTitle, setPrevDefaultTitle] = React.useState(defaultTitle);
+  if (defaultTitle !== prevDefaultTitle) {
+    setPrevDefaultTitle(defaultTitle);
+    if (!customTitle) setTitle(defaultTitle);
+  }
   const selectedWithoutData = modules.filter((module) => !moduleStatus[module].hasData);
   const selectedDemo = modules.filter((module) => moduleStatus[module].isDemo);
   const estimatedPages = 1 + modules.length + (includeAi ? 1 : 0);
@@ -90,6 +101,7 @@ export function ReportBuilderForm({
             <input type="hidden" name="compare" value={compare ? "true" : "false"} />
             <input type="hidden" name="includeAi" value={includeAi ? "true" : "false"} />
             <input type="hidden" name="language" value={language} />
+            {insightId && includeAi ? <input type="hidden" name="insightId" value={insightId} /> : null}
 
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2 md:col-span-2">
@@ -97,7 +109,11 @@ export function ReportBuilderForm({
                 <Input
                   id="report-title"
                   name="title"
-                  defaultValue={defaultTitle}
+                  value={title}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    setCustomTitle(e.target.value.trim() !== "" && e.target.value !== defaultTitle);
+                  }}
                   placeholder={rs.builder.titlePlaceholder}
                   required
                   maxLength={160}

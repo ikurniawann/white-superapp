@@ -2,16 +2,16 @@
  * Recurring reports. The daily cron calls `runDueReportSchedules(now, clientId)`;
  * each due schedule is claimed atomically (compare-and-set on nextRunAt, so
  * overlapping runs never double-create), turned into a Report over the last full
- * week/month (optionally with an AI summary), and the client audience gets a
- * REPORT_READY notification. A failed run puts nextRunAt back so the next cron
+ * week/month (optionally with an AI summary) as a DRAFT, and the client's
+ * managers get a REPORT_DRAFT_READY notification to review and finalize it
+ * (internal staff only; nothing reaches the client until someone finalizes). A failed run puts nextRunAt back so the next cron
  * retries. Missed periods are not back-filled: one report for the latest period.
  */
 import "server-only";
 import { db } from "@/lib/db";
 import { isProviderError } from "@/lib/action-result";
-import { toISODate } from "@/lib/dates";
 import { runInDemoMode } from "@/lib/demo-mode";
-import { clientAudience, notify } from "@/lib/notify";
+import { clientApprovers, notify } from "@/lib/notify";
 import { createReportCore } from "@/features/reports/create-core";
 import { computeNextRun, periodLabel, reportPeriod, scheduledReportTitle, type Cadence } from "./lib";
 import { aa } from "./strings";
@@ -24,7 +24,7 @@ type ScheduleRow = {
   modules: ("SOCIAL" | "SEO" | "ADS")[];
   withInsight: boolean;
   createdById: string | null;
-  client: { slug: string; name: string; isDemo: boolean };
+  client: { slug: string; name: string; isDemo: boolean; currency: string };
 };
 
 const SELECT = {
@@ -37,7 +37,7 @@ const SELECT = {
   createdById: true,
   nextRunAt: true,
   lastRunAt: true,
-  client: { select: { slug: true, name: true, isDemo: true } },
+  client: { select: { slug: true, name: true, isDemo: true, currency: true } },
 } as const;
 
 export type ScheduledRun = { scheduleId: string; reportId: string; title: string; withAi: boolean };
@@ -52,6 +52,7 @@ export async function generateScheduledReport(s: ScheduleRow, runAt: Date): Prom
       const base = {
         clientId: s.clientId,
         clientName: s.client.name,
+        currency: s.client.currency,
         title,
         range: period,
         modules: s.modules.length ? s.modules : (["SOCIAL", "SEO", "ADS"] as const).slice(),
@@ -69,12 +70,11 @@ export async function generateScheduledReport(s: ScheduleRow, runAt: Date): Prom
         note = ` (tanpa AI: ${e.code})`;
         report = await createReportCore({ ...base, includeAi: false });
       }
-      const href = `/clients/${s.client.slug}/reports?tab=history&created=${report.id}&from=${toISODate(period.from)}&to=${toISODate(period.to)}`;
-      await notify(await clientAudience(s.clientId), {
-        type: "REPORT_READY",
+      await notify(await clientApprovers(s.clientId), {
+        type: "REPORT_DRAFT_READY",
         title: aa.notif.reportTitle(title),
         body: aa.notif.reportBody(periodLabel(s.cadence, period)),
-        href,
+        href: `/clients/${s.client.slug}/reports/${report.id}`,
         clientId: s.clientId,
       });
       await db.syncJob.update({ where: { id: job.id }, data: { status: "SUCCESS", finishedAt: new Date(), message: `${title}${note}` } });

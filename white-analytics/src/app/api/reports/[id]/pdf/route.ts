@@ -1,12 +1,15 @@
 import { db } from "@/lib/db";
-import { previousRange, toISODate } from "@/lib/dates";
+import { toISODate } from "@/lib/dates";
 import { requireClientAccess } from "@/lib/rbac";
-import { buildReportPdfData } from "@/features/reports/pdf/build-data";
+import { loadReportRenderData } from "@/features/reports/pdf/build-data";
 import { renderReportPdf } from "@/features/reports/pdf/render";
 
 export const dynamic = "force-dynamic";
 
-/** Download a stored report as PDF. RBAC: session + client access (via the report's client slug). */
+/**
+ * Download a stored report as PDF. RBAC: session + client access (via the report's client slug).
+ * Numbers come from the frozen snapshot when the report has one; a DRAFT prints a watermark.
+ */
 export async function GET(_req: Request, ctx: RouteContext<"/api/reports/[id]/pdf">) {
   const { id } = await ctx.params;
   const report = await db.report.findUnique({ where: { id }, include: { client: true } });
@@ -15,22 +18,10 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/reports/[id]/pd
   // Redirects to /login or an unauthorized page when the session/membership is missing.
   const { client } = await requireClientAccess(report.client.slug);
 
-  const range = { from: report.dateFrom, to: report.dateTo };
-  const previous = previousRange(range);
-  const data = await buildReportPdfData({
-    clientId: client.id,
-    clientName: client.name,
-    currency: client.currency,
-    title: report.title,
-    range,
-    previous,
-    compare: report.compare,
-    modules: report.modules,
-    language: report.language,
-    aiSummary: report.aiSummary,
-  });
+  const { data } = await loadReportRenderData(report, client);
   const buffer = await renderReportPdf(data);
-  const filename = `Laporan_${client.slug}_${toISODate(range.from)}_${toISODate(range.to)}.pdf`;
+  const prefix = report.status === "DRAFT" ? "DRAFT_Laporan" : "Laporan";
+  const filename = `${prefix}_${client.slug}_${toISODate(report.dateFrom)}_${toISODate(report.dateTo)}.pdf`;
 
   return new Response(new Uint8Array(buffer), {
     headers: {

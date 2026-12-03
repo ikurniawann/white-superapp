@@ -1,5 +1,5 @@
 import "server-only";
-import { addDays, type DateRange } from "@/lib/dates";
+import { addDays, previousRange, type DateRange } from "@/lib/dates";
 import { formatCompact, formatCurrency, formatDateRange, formatDateShort, formatDateTime, formatDeltaNumber, formatDeltaPercent, formatNumber, formatPercent, truncate } from "@/lib/format";
 import { contentType, isGoodChange, type Delta } from "@/lib/metrics";
 import { getOverviewAds, getOverviewSeo, getOverviewSocial } from "@/features/overview/queries";
@@ -7,6 +7,8 @@ import { getCampaignRows, getSocialDailyFollowers, getTopPostRows, getTopQueryRo
 import type { ReportSection } from "@/features/reports/extras";
 import { getReportSections } from "@/features/reports/sections";
 import { pdfLabels, type PdfLang } from "@/features/reports/strings";
+import { readSections } from "@/features/reports/sections-edit";
+import { applyReportEdits, readSnapshot } from "./compose";
 import type { PdfKpi, PdfModuleBlock, PdfSection, ReportPdfData } from "./types";
 
 const OBJECTIVE_LABEL: Record<string, string> = {
@@ -212,4 +214,51 @@ export async function buildReportPdfData(args: BuildReportPdfArgs): Promise<Repo
     modules: blocks,
     aiSummary: args.aiSummary,
   };
+}
+
+type StoredReport = {
+  title: string;
+  dateFrom: Date;
+  dateTo: Date;
+  compare: boolean;
+  modules: string[];
+  language: string;
+  aiSummary: string | null;
+  status: "DRAFT" | "FINAL";
+  snapshot: unknown;
+  sections: unknown;
+};
+type ReportClient = { id: string; name: string; currency: string };
+
+/**
+ * Freeze the numbers of a report. The AI text is not part of the snapshot:
+ * it stays in Report.aiSummary / Report.sections and is merged at render time.
+ */
+export async function buildReportSnapshot(
+  report: Pick<StoredReport, "title" | "dateFrom" | "dateTo" | "compare" | "modules" | "language">,
+  client: ReportClient,
+): Promise<ReportPdfData> {
+  const range = { from: report.dateFrom, to: report.dateTo };
+  return buildReportPdfData({
+    clientId: client.id,
+    clientName: client.name,
+    currency: client.currency,
+    title: report.title,
+    range,
+    previous: previousRange(range),
+    compare: report.compare,
+    modules: report.modules,
+    language: report.language,
+    aiSummary: null,
+  });
+}
+
+/**
+ * What the PDF and the preview render for a stored report: the frozen snapshot
+ * when there is one (old reports without it read live data), plus the edits.
+ */
+export async function loadReportRenderData(report: StoredReport, client: ReportClient): Promise<{ data: ReportPdfData; frozen: boolean }> {
+  const snapshot = readSnapshot(report.snapshot);
+  const base = snapshot ?? (await buildReportSnapshot(report, client));
+  return { data: applyReportEdits(base, report, readSections(report.sections)), frozen: snapshot != null };
 }

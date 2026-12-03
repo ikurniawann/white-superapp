@@ -3,6 +3,7 @@ import { cache } from "react";
 import { db } from "@/lib/db";
 import { addDays, type DateRange } from "@/lib/dates";
 import { computeDelta, type Delta } from "@/lib/metrics";
+import type { ConnectionProvider } from "@/generated/prisma/client";
 import { requireUser } from "@/lib/rbac";
 
 // ── Portfolio ────────────────────────────────────────────────
@@ -143,7 +144,7 @@ export const listClientsWithMeta = cache(async (): Promise<ClientRow[]> => {
 
 export type SettingsConnection = {
   id: string;
-  provider: "META" | "GOOGLE";
+  provider: ConnectionProvider;
   accountId: string;
   displayName: string;
   expiresAt: string | null;

@@ -11,7 +11,7 @@ export const OBJECTIVES = ["OUTCOME_AWARENESS", "OUTCOME_TRAFFIC", "OUTCOME_ENGA
 export type Objective = (typeof OBJECTIVES)[number];
 export const isObjective = (v: unknown): v is Objective => typeof v === "string" && (OBJECTIVES as readonly string[]).includes(v);
 
-export const DRAFT_STATUSES = ["DRAFT", "READY", "SUBMITTED"] as const;
+export const DRAFT_STATUSES = ["DRAFT", "READY", "APPROVED", "SUBMITTED"] as const;
 export type DraftStatus = (typeof DRAFT_STATUSES)[number];
 
 export const CTA_OPTIONS = ["LEARN_MORE", "SHOP_NOW", "SIGN_UP", "SEND_MESSAGE", "WHATSAPP_MESSAGE", "CONTACT_US", "BOOK_TRAVEL", "GET_OFFER"] as const;

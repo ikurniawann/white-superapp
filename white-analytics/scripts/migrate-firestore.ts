@@ -98,7 +98,7 @@ async function main() {
     const adAccountId = str(data.metaAdAccountId);
     if (adAccountId) {
       await db.adAccount.upsert({
-        where: { clientId_externalId: { clientId: client.id, externalId: adAccountId } },
+        where: { clientId_platform_externalId: { clientId: client.id, platform: "META", externalId: adAccountId } },
         update: { name: `${name} Ads` },
         create: { clientId: client.id, externalId: adAccountId, name: `${name} Ads`, currency: "IDR" },
       });

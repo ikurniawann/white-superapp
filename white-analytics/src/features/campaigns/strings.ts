@@ -28,7 +28,7 @@ export const c = {
   updated: (when: string) => `Diubah ${when}`,
   submittedAt: (when: string) => `Dikirim ${when}`,
 
-  status: { DRAFT: "Draf", READY: "Siap kirim", SUBMITTED: "Terkirim" } as Record<string, string>,
+  status: { DRAFT: "Draf", READY: "Siap kirim", APPROVED: "Disetujui", SUBMITTED: "Terkirim" } as Record<string, string>,
 
   objectives: {
     OUTCOME_AWARENESS: { label: "Awareness", desc: "Jangkau sebanyak mungkin orang yang relevan." },

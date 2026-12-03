@@ -27,6 +27,47 @@ enum ClientMemberRole {
 enum ConnectionProvider {
   META
   GOOGLE
+  /// Google Ads API (OAuth Google dengan scope adwords + developer token agency).
+  GOOGLE_ADS
+  /// TikTok for Business (Marketing API): iklan TikTok, termasuk GMV Max.
+  TIKTOK_ADS
+  /// Shopee Open Platform: otorisasi toko untuk Shopee Ads.
+  SHOPEE
+  /// TikTok Login Kit + Content Posting API: autopost ke akun TikTok.
+  TIKTOK
+}
+
+/// Kanal iklan berbayar.
+enum AdPlatform {
+  META
+  GOOGLE
+  TIKTOK
+  SHOPEE
+}
+
+enum AlertStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  DISMISSED
+}
+
+enum ReportStatus {
+  DRAFT
+  FINAL
+}
+
+enum InsightCadence {
+  OFF
+  WEEKLY
+  MONTHLY
+}
+
+enum AuditFindingStatus {
+  OPEN
+  ACCEPTED
+  DISMISSED
+  DONE
 }
 
 enum SocialPlatform {
@@ -128,43 +169,49 @@ model User {
 }
 
 model Client {
-  id           String      @id @default(cuid())
-  name         String
-  slug         String      @unique
-  description  String      @default("")
-  logoUrl      String?
-  websiteUrl   String?
-  industry     String?
-  currency     String      @default("IDR")
-  timezone     String      @default("Asia/Jakarta")
+  id              String         @id @default(cuid())
+  name            String
+  slug            String         @unique
+  description     String         @default("")
+  logoUrl         String?
+  websiteUrl      String?
+  industry        String?
+  currency        String         @default("IDR")
+  timezone        String         @default("Asia/Jakarta")
   /// Klien contoh: selalu memakai data demo (mock), walau kredensial integrasi asli terpasang.
-  isDemo       Boolean     @default(false)
+  isDemo          Boolean        @default(false)
   // Public share dashboard
-  shareEnabled Boolean     @default(false)
-  sharePinHash String?
-  shareModules ModuleKey[] @default([SOCIAL, SEO, ADS])
-  createdById  String?
-  createdBy    User?       @relation("ClientCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  shareEnabled    Boolean        @default(false)
+  sharePinHash    String?
+  shareModules    ModuleKey[]    @default([SOCIAL, SEO, ADS])
+  /// Frekuensi analisa AI otomatis lintas kanal.
+  autoInsight     InsightCadence @default(WEEKLY)
+  /// Pola nama campaign untuk audit, mis. "{Objektif}_{Audiens}_{Tanggal}". Kosong = default.
+  adNamingPattern String?
+  createdById     String?
+  createdBy       User?          @relation("ClientCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
-  members         ClientMember[]
-  connections     Connection[]
-  socialAccounts  SocialAccount[]
-  seoProperties   SeoProperty[]
-  adAccounts      AdAccount[]
-  reports         Report[]
-  aiInsights      AiInsight[]
-  syncJobs        SyncJob[]
-  mediaAssets     MediaAsset[]
-  contentPosts    ContentPost[]
-  keywordResearch KeywordResearch[]
-  notifications   Notification[]
-  brandKit        BrandKit?
-  designDrafts    DesignDraft[]
-  adAlerts        AdAlert[]
-  reportSchedules ReportSchedule[]
-  campaignDrafts  CampaignDraft[]
+  members           ClientMember[]
+  connections       Connection[]
+  socialAccounts    SocialAccount[]
+  seoProperties     SeoProperty[]
+  adAccounts        AdAccount[]
+  reports           Report[]
+  aiInsights        AiInsight[]
+  syncJobs          SyncJob[]
+  mediaAssets       MediaAsset[]
+  contentPosts      ContentPost[]
+  keywordResearch   KeywordResearch[]
+  notifications     Notification[]
+  brandKit          BrandKit?
+  designDrafts      DesignDraft[]
+  adAlerts          AdAlert[]
+  reportSchedules   ReportSchedule[]
+  campaignDrafts    CampaignDraft[]
+  adAudits          AdAudit[]
+  campaignTemplates CampaignTemplate[]
 
   @@index([createdById])
 }
@@ -447,15 +494,16 @@ model SeoIssue {
 // ─────────────────────────────────────────────────────────────
 
 model AdAccount {
-  id           String    @id @default(cuid())
+  id           String     @id @default(cuid())
   clientId     String
-  externalId   String // act_123
+  platform     AdPlatform @default(META)
+  externalId   String // META: act_123 · GOOGLE: customer id · TIKTOK: advertiser id · SHOPEE: shop id
   name         String
-  currency     String    @default("IDR")
+  currency     String     @default("IDR")
   connectionId String?
   lastSyncedAt DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   client       Client           @relation(fields: [clientId], references: [id], onDelete: Cascade)
   connection   Connection?      @relation(fields: [connectionId], references: [id], onDelete: SetNull)
@@ -463,7 +511,7 @@ model AdAccount {
   insights     AdDailyInsight[]
   demographics AdDemographic[]
 
-  @@unique([clientId, externalId])
+  @@unique([clientId, platform, externalId])
   @@index([clientId])
 }
 
@@ -576,18 +624,29 @@ model AdDemographic {
 // ─────────────────────────────────────────────────────────────
 
 model Report {
-  id          String      @id @default(cuid())
-  clientId    String
-  title       String
-  dateFrom    DateTime    @db.Date
-  dateTo      DateTime    @db.Date
-  compare     Boolean     @default(true)
-  modules     ModuleKey[] @default([SOCIAL, SEO, ADS])
-  language    String      @default("id")
-  aiSummary   String?
-  pdfPath     String?
-  createdById String?
-  createdAt   DateTime    @default(now())
+  id            String       @id @default(cuid())
+  clientId      String
+  title         String
+  dateFrom      DateTime     @db.Date
+  dateTo        DateTime     @db.Date
+  compare       Boolean      @default(true)
+  modules       ModuleKey[]  @default([SOCIAL, SEO, ADS])
+  language      String       @default("id")
+  aiSummary     String?
+  pdfPath       String?
+  /// DRAFT bisa dikoreksi; FINAL siap dikirim ke klien.
+  status        ReportStatus @default(DRAFT)
+  /// Data PDF yang dibekukan saat laporan dibuat (angka tidak berubah walau sync ulang).
+  snapshot      Json?
+  /// Teks yang sudah dikoreksi: bagian analisa, catatan per modul, bagian yang disembunyikan.
+  sections      Json?
+  insightId     String?
+  editedById    String?
+  editedAt      DateTime?
+  finalizedById String?
+  finalizedAt   DateTime?
+  createdById   String?
+  createdAt     DateTime     @default(now())
 
   client    Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
   createdBy User?  @relation(fields: [createdById], references: [id], onDelete: SetNull)
@@ -1000,18 +1059,23 @@ enum AlertSeverity {
 
 /// Rule-based anomaly found by the daily job (one row per rule+entity+day).
 model AdAlert {
-  id         String        @id @default(cuid())
-  clientId   String
-  campaignId String        @default("")
-  rule       String // CPR_SPIKE | CTR_DROP | ROAS_DROP | SPEND_SPIKE | SPEND_STALL | FATIGUE
-  severity   AlertSeverity
-  date       DateTime      @db.Date
-  metric     String
-  current    Float
-  baseline   Float
-  message    String
-  resolvedAt DateTime?
-  createdAt  DateTime      @default(now())
+  id           String        @id @default(cuid())
+  clientId     String
+  platform     AdPlatform    @default(META)
+  campaignId   String        @default("")
+  rule         String // CPR_SPIKE | CTR_DROP | ROAS_DROP | SPEND_SPIKE | SPEND_STALL | FATIGUE
+  severity     AlertSeverity
+  date         DateTime      @db.Date
+  metric       String
+  current      Float
+  baseline     Float
+  message      String
+  status       AlertStatus   @default(OPEN)
+  assigneeId   String?
+  note         String?
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime      @default(now())
 
   client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
@@ -1048,33 +1112,113 @@ model ReportSchedule {
 enum CampaignDraftStatus {
   DRAFT
   READY
+  APPROVED
   SUBMITTED
 }
 
 /// Campaign built in the app. Submitting creates it on Meta (PAUSED) when the
 /// app has ads_management; otherwise it is a simulation.
 model CampaignDraft {
-  id          String              @id @default(cuid())
-  clientId    String
-  adAccountId String?
-  name        String
-  objective   String // OUTCOME_AWARENESS | OUTCOME_TRAFFIC | OUTCOME_ENGAGEMENT | OUTCOME_LEADS | OUTCOME_SALES
-  dailyBudget Float
-  startDate   DateTime            @db.Date
-  endDate     DateTime?           @db.Date
-  audience    Json // { locations[], ageMin, ageMax, genders, interests[] }
-  placements  String[]            @default([])
-  creatives   Json // [{ headline, primaryText, cta, mediaUrl? }]
-  aiNotes     String              @default("")
-  status      CampaignDraftStatus @default(DRAFT)
-  externalId  String?
-  simulated   Boolean             @default(false)
-  submittedAt DateTime?
-  createdById String?
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  id           String              @id @default(cuid())
+  clientId     String
+  platform     AdPlatform          @default(META)
+  adAccountId  String?
+  name         String
+  objective    String // OUTCOME_AWARENESS | OUTCOME_TRAFFIC | OUTCOME_ENGAGEMENT | OUTCOME_LEADS | OUTCOME_SALES
+  dailyBudget  Float
+  startDate    DateTime            @db.Date
+  endDate      DateTime?           @db.Date
+  audience     Json // { locations[], ageMin, ageMax, genders, interests[] }
+  placements   String[]            @default([])
+  creatives    Json // [{ headline, primaryText, cta, mediaUrl? }]
+  aiNotes      String              @default("")
+  status       CampaignDraftStatus @default(DRAFT)
+  /// Struktur ad set hasil AI/brief: [{ name, audience, budgetShare, creatives[] }].
+  variants     Json?
+  /// Rencana budget: { total, days, split[] } + estimasi hasil dari histori.
+  budgetPlan   Json?
+  templateId   String?
+  approvedById String?
+  approvedAt   DateTime?
+  /// AdCampaign hasil sync yang cocok dengan externalId setelah submit.
+  adCampaignId String?
+  externalId   String?
+  simulated    Boolean             @default(false)
+  submittedAt  DateTime?
+  createdById  String?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
 
   client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
   @@index([clientId, createdAt])
+}
+
+/// Satu kali audit struktur campaign (harian atau manual) untuk satu klien.
+model AdAudit {
+  id          String      @id @default(cuid())
+  clientId    String
+  platform    AdPlatform?
+  /// 0–100, 100 = tanpa temuan.
+  score       Int
+  /// Ringkasan review AI (markdown), opsional.
+  summary     String?
+  model       String?
+  trigger     String      @default("DAILY") // DAILY | MANUAL
+  createdById String?
+  createdAt   DateTime    @default(now())
+
+  client   Client           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  findings AdAuditFinding[]
+
+  @@index([clientId, createdAt])
+}
+
+/// Temuan audit. Kunci `fingerprint` (rule + entitas) dipakai untuk membawa status
+/// review dari audit sebelumnya.
+model AdAuditFinding {
+  id             String             @id @default(cuid())
+  auditId        String
+  clientId       String
+  platform       AdPlatform         @default(META)
+  rule           String
+  category       String // BUDGET | CREATIVE | TRACKING | TARGETING | STRUCTURE
+  severity       AlertSeverity
+  fingerprint    String
+  entityType     String // ACCOUNT | CAMPAIGN | ADSET | AD | SEGMENT
+  entityId       String             @default("")
+  entityName     String             @default("")
+  metric         String             @default("")
+  current        Float?
+  expected       Float?
+  estSaving      Float              @default(0)
+  message        String
+  recommendation String
+  status         AuditFindingStatus @default(OPEN)
+  assigneeId     String?
+  note           String?
+  reviewedById   String?
+  reviewedAt     DateTime?
+  createdAt      DateTime           @default(now())
+
+  audit AdAudit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+
+  @@index([auditId])
+  @@index([clientId, fingerprint])
+}
+
+/// Template campaign yang bisa dipakai ulang di Campaign Builder.
+model CampaignTemplate {
+  id          String     @id @default(cuid())
+  clientId    String
+  name        String
+  platform    AdPlatform @default(META)
+  payload     Json
+  createdById String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
 }

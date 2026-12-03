@@ -3,6 +3,7 @@
  * weekly ADS insight, recurring reports). Bahasa Indonesia, no em dash.
  */
 import type { AnomalyRule } from "@/lib/metrics/ads-anomaly";
+import type { AuditCategory, AuditRule } from "@/lib/metrics/ads-audit";
 
 export const RULE_LABEL: Record<AnomalyRule, string> = {
   CPR_SPIKE: "Biaya per hasil naik",
@@ -17,6 +18,47 @@ export function ruleLabel(rule: string): string {
   return RULE_LABEL[rule as AnomalyRule] ?? rule;
 }
 
+export const AUDIT_RULE_LABEL: Record<AuditRule, string> = {
+  WASTED_SPEND: "Belanja tanpa hasil",
+  BUDGET_PACING: "Pacing budget",
+  CREATIVE_VARIETY: "Variasi materi kurang",
+  LOW_CTR: "CTR rendah",
+  SPEND_CONCENTRATION: "Belanja terpusat di satu iklan",
+  TRACKING_MISSING: "Nilai pembelian tidak tercatat",
+  SEGMENT_WASTE: "Segmen tanpa hasil",
+  HIGH_FREQUENCY: "Frekuensi tinggi",
+  NAMING: "Nama tidak sesuai pola",
+  SETUP_INCOMPLETE: "Pengaturan kampanye belum lengkap",
+};
+
+export function auditRuleLabel(rule: string): string {
+  return AUDIT_RULE_LABEL[rule as AuditRule] ?? rule;
+}
+
+export const CATEGORY_LABEL: Record<AuditCategory, string> = {
+  BUDGET: "Budget",
+  CREATIVE: "Materi",
+  TRACKING: "Tracking",
+  TARGETING: "Targeting",
+  STRUCTURE: "Struktur",
+};
+
+export const PLATFORM_LABEL: Record<string, string> = { META: "Meta Ads", GOOGLE: "Google Ads", TIKTOK: "TikTok Ads", SHOPEE: "Shopee Ads" };
+
+export const FINDING_STATUS_LABEL: Record<string, string> = {
+  OPEN: "Terbuka",
+  ACCEPTED: "Diterima",
+  DISMISSED: "Diabaikan",
+  DONE: "Selesai",
+};
+
+export const ALERT_STATUS_LABEL: Record<string, string> = {
+  OPEN: "Terbuka",
+  IN_PROGRESS: "Ditangani",
+  RESOLVED: "Selesai",
+  DISMISSED: "Diabaikan",
+};
+
 export const aa = {
   alerts: {
     title: "Peringatan otomatis",
@@ -28,8 +70,19 @@ export const aa = {
     emptyDesc: "Semua kampanye berjalan dalam batas normal 7 hari terakhir.",
     lastChecked: "Terakhir dicek",
     neverChecked: "Belum pernah dicek",
-    resolve: "Tandai selesai",
-    resolved: "Peringatan ditandai selesai",
+    review: "Review",
+    reviewTitle: "Review peringatan",
+    reviewed: "Review peringatan disimpan",
+    active: "Aktif",
+    history: "Riwayat",
+    historyEmpty: "Belum ada peringatan yang selesai atau diabaikan dalam 30 hari terakhir.",
+    historyBy: (name: string, when: string) => `${name}, ${when}`,
+    statusOptions: {
+      IN_PROGRESS: "Tangani",
+      RESOLVED: "Tandai selesai",
+      DISMISSED: "Abaikan",
+      OPEN: "Buka lagi",
+    } as Record<string, string>,
     more: (n: number) => `+${n} peringatan lainnya`,
     showLess: "Tampilkan lebih sedikit",
     account: "Seluruh akun",
@@ -44,8 +97,92 @@ export const aa = {
     anomalyBody: (sample: string, more: number) => (more > 0 ? `${sample} (+${more} lainnya)` : sample),
     reportTitle: (name: string) => `Laporan perlu dicek: ${name}`,
     reportBody: (period: string) => `Draft laporan periode ${period} sudah dibuat. Cek isinya, lalu finalkan sebelum dikirim ke klien.`,
+    auditTitle: (n: number) => `${n} temuan kritis baru di audit iklan`,
+    auditBody: (sample: string, more: number) => (more > 0 ? `${sample} (+${more} lainnya)` : sample),
     insightTitle: "Analisa AI mingguan Meta Ads siap",
     insightBody: (period: string) => `Ringkasan strategis Meta Ads untuk ${period}.`,
+  },
+  review: {
+    status: "Status",
+    pic: "PIC",
+    noPic: "Belum ada PIC",
+    note: "Catatan",
+    notePlaceholder: "Tulis tindakan yang diambil atau konteks untuk tim",
+    reasonLabel: "Alasan",
+    reasonPlaceholder: "Kenapa temuan ini diabaikan?",
+    reasonRequired: "Tulis alasan saat mengabaikan.",
+    save: "Simpan",
+    cancel: "Batal",
+    invalidPic: "PIC harus anggota klien atau admin.",
+    reviewedBy: (name: string, when: string) => `Direview ${name}, ${when}`,
+    unknownUser: "Pengguna tidak dikenal",
+  },
+  audit: {
+    title: "Audit campaign",
+    subtitle: "Pemeriksaan otomatis struktur, budget, materi, tracking, dan targeting",
+    hint: "Audit berjalan setiap hari setelah sinkronisasi iklan dan bisa dijalankan manual. Data yang diperiksa: 7 hari terakhir yang lengkap. Skor = 100 dikurangi 15 per temuan kritis, 7 per temuan perhatian, dan 2 per info. Temuan yang diabaikan tidak mengurangi skor.",
+    runNow: "Audit sekarang",
+    running: "Mengaudit…",
+    ran: (n: number, score: number) => `Audit selesai: skor ${score}, ${n} temuan`,
+    noData: "Belum ada data iklan untuk diaudit",
+    noDataDesc: "Hubungkan akun iklan atau impor CSV, lalu jalankan audit.",
+    noAudit: "Belum ada audit",
+    noAuditDesc: "Jalankan audit pertama untuk melihat skor dan temuan.",
+    score: "Skor audit",
+    scoreDelta: (d: number) => (d === 0 ? "Sama dengan audit sebelumnya" : d > 0 ? `Naik ${d} poin dari audit sebelumnya` : `Turun ${Math.abs(d)} poin dari audit sebelumnya`),
+    lastRun: "Audit terakhir",
+    trigger: { DAILY: "Otomatis", MANUAL: "Manual" } as Record<string, string>,
+    trend: "Tren skor",
+    trendHint: "Skor audit terakhir per hari, maksimal 30 audit.",
+    saving: "Estimasi pemborosan",
+    savingHint: "Jumlah belanja yang bisa dihemat dari temuan terbuka dan diterima. Angkanya estimasi kasar dari belanja 7 hari.",
+    openFindings: "Temuan terbuka",
+    findings: "Temuan",
+    findingsHint: "Temuan dikelompokkan per kategori. Review setiap temuan: terima untuk dikerjakan, abaikan dengan alasan, atau tandai selesai. Status review terbawa ke audit berikutnya selama temuannya masih muncul.",
+    empty: "Tidak ada temuan untuk filter ini",
+    emptyClean: "Akun bersih. Audit tidak menemukan masalah.",
+    allPlatforms: "Semua platform",
+    statusFilter: { open: "Perlu tindakan", all: "Semua", OPEN: "Terbuka", ACCEPTED: "Diterima", DISMISSED: "Diabaikan", DONE: "Selesai" } as Record<string, string>,
+    recommendation: "Rekomendasi",
+    estSaving: (v: string) => `Potensi hemat ${v}`,
+    reviewTitle: "Review temuan",
+    reviewed: "Review temuan disimpan",
+    actions: { ACCEPTED: "Terima", DISMISSED: "Abaikan", DONE: "Tandai selesai", OPEN: "Buka lagi" } as Record<string, string>,
+    ai: "Review AI",
+    aiHint: "Ringkasan dan 5 aksi prioritas yang disusun AI dari temuan terbuka dan diterima di audit terakhir.",
+    aiRun: "Review dengan AI",
+    aiRerun: "Buat ulang",
+    aiRunning: "Menyusun review…",
+    aiDone: "Review AI tersimpan",
+    aiEmpty: "Belum ada review AI untuk audit ini.",
+    aiMock: "Contoh review (AI belum dikonfigurasi).",
+    history: "Riwayat audit",
+    historyHint: "15 audit terakhir. Angka temuan dihitung saat audit berjalan.",
+    col: {
+      date: "Waktu",
+      trigger: "Pemicu",
+      score: "Skor",
+      critical: "Kritis",
+      warning: "Perhatian",
+      info: "Info",
+      reviewed: "Direview",
+      by: "Oleh",
+    },
+    system: "Sistem",
+    openAudit: "Audit",
+    badge: (score: number, open: number) => `Skor ${score} · ${open} temuan`,
+  },
+  naming: {
+    section: "Audit iklan",
+    title: "Pola nama kampanye",
+    hint: "Audit menandai kampanye aktif yang namanya tidak mengikuti pola ini. Pisahkan bagian dengan garis bawah. {Tanggal} menerima format seperti 202612, 20261203, 1226, atau Des2026. Bagian tambahan di akhir nama (misalnya _v2) tetap lolos.",
+    label: "Pola",
+    placeholder: "{Objektif}_{Audiens}_{Tanggal}",
+    example: (name: string) => `Contoh nama yang lolos: ${name}`,
+    save: "Simpan pola",
+    reset: "Pakai pola bawaan",
+    saved: "Pola nama disimpan",
+    tooLong: "Pola maksimal 120 karakter.",
   },
   schedules: {
     title: "Laporan otomatis",

@@ -1,5 +1,5 @@
 import { formatCompact, formatCurrency, formatNumber, formatPercent } from "@/lib/format";
-import type { GenerateInsightInput, InsightAdsData, InsightPayload, InsightProvider, InsightSeoData, InsightSocialData } from "./types";
+import type { AuditReviewInput, GenerateInsightInput, InsightAdsData, InsightPayload, InsightProvider, InsightSeoData, InsightSocialData } from "./types";
 
 /**
  * Deterministic template adapter. Fills the exact numbers from the payload so the
@@ -194,10 +194,55 @@ export function generateMockInsight(input: GenerateInsightInput): string {
   return out.join("\n");
 }
 
+const SEVERITY_ORDER = { CRITICAL: 2, WARNING: 1, INFO: 0 } as const;
+
+/** Deterministic ADS_AUDIT review: same findings, same markdown. */
+export function generateMockAuditReview(input: AuditReviewInput): string {
+  const { findings, currency } = input;
+  const count = (s: "CRITICAL" | "WARNING" | "INFO") => findings.filter((f) => f.severity === s).length;
+  const saving = findings.reduce((sum, f) => sum + f.estSaving, 0);
+  const sorted = [...findings].sort(
+    (a, b) => SEVERITY_ORDER[b.severity] - SEVERITY_ORDER[a.severity] || b.estSaving - a.estSaving || a.rule.localeCompare(b.rule) || a.entity.localeCompare(b.entity),
+  );
+  // one action per rule, worst entity first
+  const seen = new Set<string>();
+  const actions: string[] = [];
+  for (const f of sorted) {
+    if (seen.has(f.rule)) continue;
+    seen.add(f.rule);
+    const others = findings.filter((x) => x.rule === f.rule).length - 1;
+    const impact = f.estSaving > 0 ? ` Potensi hemat sekitar ${formatCurrency(f.estSaving, currency)}.` : "";
+    const more = others > 0 ? ` Berlaku juga untuk ${others} temuan sejenis.` : "";
+    actions.push(`**${f.entity}**: ${f.recommendation}${impact}${more}`);
+    if (actions.length === 5) break;
+  }
+  const fillers = [
+    "Jadwalkan review audit mingguan bersama tim dan tetapkan PIC untuk tiap temuan terbuka.",
+    "Catat perubahan yang sudah dijalankan di kolom catatan temuan supaya audit berikutnya bisa dibandingkan.",
+    "Siapkan 2 variasi materi baru per kampanye aktif sebagai cadangan sebelum frekuensi naik.",
+    "Pastikan pola nama kampanye dipakai konsisten oleh semua anggota tim.",
+    "Cocokkan budget harian di platform dengan rencana media bulan ini.",
+  ];
+  for (const f of fillers) {
+    if (actions.length === 5) break;
+    actions.push(f);
+  }
+
+  const summary =
+    findings.length === 0
+      ? `Skor audit ${input.score} dari 100 untuk periode ${input.window.from} s.d. ${input.window.to}. Tidak ada temuan terbuka, struktur akun dan pengeluaran dalam batas sehat.`
+      : `Skor audit ${input.score} dari 100 untuk periode ${input.window.from} s.d. ${input.window.to}. Ada ${findings.length} temuan terbuka: ${count("CRITICAL")} kritis, ${count("WARNING")} perhatian, dan ${count("INFO")} info. Estimasi pemborosan yang bisa dihemat ${formatCurrency(saving, currency)}.`;
+
+  return ["## Ringkasan audit", summary, "", "## 5 aksi prioritas", ...actions.map((a, i) => `${i + 1}. ${a}`)].join("\n");
+}
+
 export const mockInsightProvider: InsightProvider = {
   id: "openrouter-mock",
   model: "mock",
   async generateInsight(input) {
     return generateMockInsight(input);
+  },
+  async generateAuditReview(input) {
+    return generateMockAuditReview(input);
   },
 };

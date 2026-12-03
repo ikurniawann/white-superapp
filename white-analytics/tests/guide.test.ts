@@ -50,6 +50,7 @@ describe("in-app guide", () => {
       "/clients/kopi-nusantara/seo/backlinks",
       "/clients/kopi-nusantara/seo/competitors",
       "/clients/kopi-nusantara/ads",
+      "/clients/kopi-nusantara/ads/audit",
       "/clients/kopi-nusantara/reports",
       "/clients/kopi-nusantara/settings",
       "/admin/users",

@@ -15,6 +15,7 @@ import {
   Workflow,
   Briefcase,
   CalendarDays,
+  ClipboardCheck,
   ClipboardList,
   FolderOpen,
   Kanban,
@@ -271,6 +272,7 @@ export function clientNav(slug: string): NavItem[] {
       children: [
         { label: t.nav.adsDashboard, href: `${base}/ads`, icon: LayoutDashboard },
         { label: t.nav.adsCampaigns, href: `${base}/ads/campaigns`, icon: Rocket },
+        { label: t.nav.adsAudit, href: `${base}/ads/audit`, icon: ClipboardCheck },
       ],
     },
     { label: t.nav.reports, href: `${base}/reports`, icon: FileText },

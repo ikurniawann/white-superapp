@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Megaphone } from "lucide-react";
+import { ClipboardCheck, Megaphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Section } from "@/components/dashboard/page-header";
 import { KpiGrid, KpiTile } from "@/components/dashboard/kpi-tile";
@@ -19,7 +19,8 @@ import { DrillBreadcrumb } from "@/features/erp/shared/drill";
 import { PERIOD_KEYS, pickQuery, withQuery } from "@/lib/drill-query";
 import { getAdsDashboard } from "@/features/ads/queries";
 import { AlertsPanel } from "@/features/ads-automation/components/alerts-panel";
-import { getAlertsPanel } from "@/features/ads-automation/queries";
+import { getAlertsPanel, getAuditSummary } from "@/features/ads-automation/queries";
+import { aa } from "@/features/ads-automation/strings";
 import { resultTypeLabel, s } from "@/features/ads/strings";
 import { requireClientAccess } from "@/lib/rbac";
 import { getRange } from "@/lib/range-params";
@@ -53,9 +54,10 @@ async function AdsPageInner(props: PageProps<"/clients/[slug]/ads">) {
   const cheapestHref = section("breakdown", { sort: "cpr" });
   const sort = sp.sort === "cpr" ? "cpr" : "spend";
 
-  const [data, alerts] = await Promise.all([
+  const [data, alerts, audit] = await Promise.all([
     getAdsDashboard(client.id, range, previous, campaignParam),
     getAlertsPanel(client.id),
+    getAuditSummary(client.id),
   ]);
   const { kpis, deltas } = data;
   const activeCampaign = data.campaignOptions.find((c) => c.id === campaignParam);
@@ -70,13 +72,20 @@ async function AdsPageInner(props: PageProps<"/clients/[slug]/ads">) {
         title={t.ads.title}
         description={`${t.ads.subtitle} · ${formatDateRange(range.from, range.to)}`}
         actions={
-          canManage ? (
-            <>
-              <CsvImportDialog clientId={client.id} />
-              <SyncButton clientId={client.id} />
-              <Button asChild size="sm"><Link href={`${base}/ads/campaigns`}><Megaphone /> {campaignStrings.openBuilder}</Link></Button>
-            </>
-          ) : undefined
+          <>
+            <Button asChild size="sm" variant="outline">
+              <Link href={`${base}/ads/audit`}>
+                <ClipboardCheck /> {audit ? aa.audit.badge(audit.score, audit.open) : aa.audit.openAudit}
+              </Link>
+            </Button>
+            {canManage ? (
+              <>
+                <CsvImportDialog clientId={client.id} />
+                <SyncButton clientId={client.id} />
+                <Button asChild size="sm"><Link href={`${base}/ads/campaigns`}><Megaphone /> {campaignStrings.openBuilder}</Link></Button>
+              </>
+            ) : null}
+          </>
         }
       />
 

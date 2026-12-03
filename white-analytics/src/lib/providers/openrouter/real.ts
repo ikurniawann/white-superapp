@@ -1,6 +1,6 @@
 import { ProviderError } from "@/lib/action-result";
 import { aiChatTarget } from "@/lib/providers/ai-chat";
-import type { GenerateInsightInput, InsightModule, InsightProvider } from "./types";
+import type { AuditReviewInput, GenerateInsightInput, InsightModule, InsightProvider } from "./types";
 
 const TIMEOUT_MS = 90_000;
 
@@ -50,6 +50,21 @@ ${SECTION_CORE}
 ${SECTION_RECS}`,
 };
 
+/** Prompts for task-specific capabilities outside the report modules. */
+export const TASK_PROMPTS = {
+  ADS_AUDIT: `${BASE_RULES}
+
+Tugas: kamu menerima hasil audit otomatis akun iklan (JSON berisi skor 0–100 dan daftar temuan). Susun review singkat untuk account manager.
+- Prioritaskan temuan CRITICAL, lalu estimasi pemborosan (estSaving) terbesar.
+- Gabungkan temuan sejenis menjadi satu aksi. Sebut nama kampanye/ad set/iklan persis seperti di data.
+- Jangan menambah temuan yang tidak ada di data.
+Struktur output WAJIB memakai heading berikut, dalam urutan ini:
+## Ringkasan audit
+(1 paragraf padat: skor, jumlah temuan per tingkat, dan total estimasi pemborosan)
+## 5 aksi prioritas
+(TEPAT 5 butir bernomor 1.–5. Tiap butir: aksi konkret, entitas yang disentuh, dan dampak yang diharapkan dengan angka)`,
+} as const;
+
 function mapStatus(label: string, status: number, detail: string): ProviderError {
   if (status === 401) return new ProviderError("openrouter", "TOKEN_EXPIRED", `${label} menolak kredensial (401). ${detail}`);
   if (status === 403) return new ProviderError("openrouter", "PERMISSION", `Akses ${label} ditolak (403). ${detail}`);
@@ -62,24 +77,10 @@ export function openRouterModel(): string {
   return aiChatTarget().model;
 }
 
-export async function generateRealInsight(input: GenerateInsightInput): Promise<string> {
+/** POST one system + user message pair to the chat target and return the text. */
+async function chat(system: string, user: string, maxTokens = 2500): Promise<string> {
   const { label, url, apiKey, model } = aiChatTarget();
   if (!apiKey) throw new ProviderError("openrouter", "PERMISSION", "OPENROUTER_API_KEY belum dikonfigurasi.");
-
-  const languageLine =
-    input.language === "en"
-      ? "Write the body text in English, but KEEP the section headings exactly as specified (in Indonesian)."
-      : "Tulis seluruh isi dalam Bahasa Indonesia.";
-
-  const userMessage = [
-    `Klien: ${input.clientName}`,
-    `Periode analisa: ${input.range.from} s.d. ${input.range.to} (${input.range.days} hari), dibandingkan ${input.range.prevFrom} s.d. ${input.range.prevTo}.`,
-    `Catatan data: nilai *DeltaPct adalah perubahan % vs periode pembanding; engagementRate/ctr dalam persen; cpr/cpm dalam mata uang akun.`,
-    languageLine,
-    "",
-    "Data KPI (JSON):",
-    JSON.stringify(input.data),
-  ].join("\n");
 
   let res: Response;
   try {
@@ -94,11 +95,11 @@ export async function generateRealInsight(input: GenerateInsightInput): Promise<
       },
       body: JSON.stringify({
         model,
-        max_tokens: 2500,
+        max_tokens: maxTokens,
         temperature: 0.4,
         messages: [
-          { role: "system", content: SYSTEM_PROMPTS[input.module] },
-          { role: "user", content: userMessage },
+          { role: "system", content: system },
+          { role: "user", content: user },
         ],
       }),
     });
@@ -124,10 +125,42 @@ export async function generateRealInsight(input: GenerateInsightInput): Promise<
   return content;
 }
 
+export async function generateRealInsight(input: GenerateInsightInput): Promise<string> {
+  const languageLine =
+    input.language === "en"
+      ? "Write the body text in English, but KEEP the section headings exactly as specified (in Indonesian)."
+      : "Tulis seluruh isi dalam Bahasa Indonesia.";
+
+  const userMessage = [
+    `Klien: ${input.clientName}`,
+    `Periode analisa: ${input.range.from} s.d. ${input.range.to} (${input.range.days} hari), dibandingkan ${input.range.prevFrom} s.d. ${input.range.prevTo}.`,
+    `Catatan data: nilai *DeltaPct adalah perubahan % vs periode pembanding; engagementRate/ctr dalam persen; cpr/cpm dalam mata uang akun.`,
+    languageLine,
+    "",
+    "Data KPI (JSON):",
+    JSON.stringify(input.data),
+  ].join("\n");
+
+  return chat(SYSTEM_PROMPTS[input.module], userMessage);
+}
+
+export async function generateRealAuditReview(input: AuditReviewInput): Promise<string> {
+  const userMessage = [
+    `Klien: ${input.clientName}`,
+    `Jendela audit: ${input.window.from} s.d. ${input.window.to}. Mata uang: ${input.currency}.`,
+    "Tulis seluruh isi dalam Bahasa Indonesia.",
+    "",
+    "Hasil audit (JSON):",
+    JSON.stringify({ score: input.score, findings: input.findings }),
+  ].join("\n");
+  return chat(TASK_PROMPTS.ADS_AUDIT, userMessage, 1500);
+}
+
 export const realInsightProvider: InsightProvider = {
   id: "openrouter",
   get model() {
     return openRouterModel();
   },
   generateInsight: generateRealInsight,
+  generateAuditReview: generateRealAuditReview,
 };

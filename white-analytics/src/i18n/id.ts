@@ -147,6 +147,7 @@ export const t = {
     ads: "Meta Ads",
     adsDashboard: "Dashboard iklan",
     adsCampaigns: "Campaign Builder",
+    adsAudit: "Audit",
     reports: "Laporan",
     settings: "Pengaturan Klien",
     guide: "Panduan",

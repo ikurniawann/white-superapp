@@ -9,6 +9,8 @@ import { DemoModeCard } from "@/features/clients/components/demo-mode-card";
 import { MembersSection } from "@/features/clients/components/members-section";
 import { AdAccountsList, SeoPropertiesList, SocialAccountsList } from "@/features/clients/components/resource-lists";
 import { ShareSection } from "@/features/clients/components/share-section";
+import { NamingPatternForm } from "@/features/ads-automation/components/naming-pattern-form";
+import { aa } from "@/features/ads-automation/strings";
 import { getClientSettings, listUserOptions } from "@/features/clients/queries";
 import { googleConfigured } from "@/lib/providers/google-oauth";
 import { metaConfigured } from "@/lib/providers/meta-oauth";
@@ -119,6 +121,10 @@ async function ClientSettingsPageInner(props: PageProps<"/clients/[slug]/setting
             <SeoPropertiesList clientId={client.id} properties={settings.seoProperties} canManage={canManage} />
           </ConnectionCard>
         </div>
+      </Section>
+
+      <Section title={aa.naming.section}>
+        <NamingPatternForm slug={client.slug} pattern={client.adNamingPattern} canManage={canManage} />
       </Section>
 
       {canManage ? (

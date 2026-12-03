@@ -5,7 +5,8 @@
  *  - SEO:    GSC/GA4 via Google connection → mock log
  *  - Ads:    Marketing API via Meta connection → mock log
  *  - Then the automation steps (features/ads-automation): Meta Ads anomaly
- *    alerts, the weekly auto ADS insight, and due recurring report schedules.
+ *    alerts, the daily campaign audit, the weekly auto ADS insight, and due
+ *    recurring report schedules.
  * Failures are captured per client so one broken token never stops the run.
  */
 import "server-only";
@@ -17,6 +18,7 @@ import { syncSocialMeta, syncSocialPublic } from "@/features/social/sync";
 import { syncSeoForClient } from "@/features/seo/sync";
 import { syncAdsForClient } from "@/features/ads/sync";
 import { detectAdAnomalies } from "@/features/ads-automation/detect";
+import { runAdAudit } from "@/features/ads-automation/audit";
 import { ensureWeeklyAdsInsight } from "@/features/ads-automation/insight";
 import { runDueReportSchedules } from "@/features/ads-automation/schedules";
 
@@ -97,6 +99,14 @@ export async function runDailySync(opts: { clientId?: string; now?: Date } = {})
       if (r.anchor) summary.push({ client: client.slug, kind: "ADS_ANOMALY", status: "SUCCESS", mode, message: `${r.anchor} · ${r.found} anomali, ${r.created} baru` });
     } catch (e) {
       summary.push({ client: client.slug, kind: "ADS_ANOMALY", status: "FAILED", mode, message: errMsg(e) });
+    }
+
+    // ── Ads automation: campaign audit (per platform with data) ──
+    try {
+      const r = await runAdAudit({ id: client.id }, { trigger: "DAILY", now });
+      if (r.auditId) summary.push({ client: client.slug, kind: "ADS_AUDIT", status: "SUCCESS", mode, message: `skor ${r.score} · ${r.findings} temuan, ${r.newCritical} kritis baru` });
+    } catch (e) {
+      summary.push({ client: client.slug, kind: "ADS_AUDIT", status: "FAILED", mode, message: errMsg(e) });
     }
 
     // ── Weekly auto ADS insight (at most once per 7 days) ──

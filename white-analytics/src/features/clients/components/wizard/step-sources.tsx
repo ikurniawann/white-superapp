@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Plug } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { ConnectionCard } from "@/features/clients/components/connection-card";
 import {
   AdAccountsList,
@@ -9,10 +10,10 @@ import {
   SocialAccountsList,
 } from "@/features/clients/components/resource-lists";
 import { WizardNav } from "@/features/clients/components/wizard/wizard-nav";
-import { sourceSectionsFor } from "@/features/clients/wizard";
+import { adChannelsFor, sourceSectionsFor, wizardHref, type AdChannel } from "@/features/clients/wizard";
 import type { SettingsData } from "@/features/clients/queries";
+import { AD_PLATFORM_PROVIDER, type CardProvider } from "@/features/clients/connection-providers";
 import { tc } from "@/features/clients/strings";
-import { wizardHref } from "@/features/clients/wizard";
 
 /**
  * Step 3 — only shows the source sections for the channels picked in step 2.
@@ -23,25 +24,40 @@ export function StepSources({
   clientId,
   slug,
   modules,
+  channels,
   settings,
-  metaConfigured,
-  googleConfigured,
+  configured,
 }: {
   clientId: string;
   slug: string;
   modules: string[];
+  /** ad channels from the wizard URL (may be empty on a resumed link) */
+  channels: AdChannel[];
   settings: SettingsData;
-  metaConfigured: boolean;
-  googleConfigured: boolean;
+  configured: Record<CardProvider, boolean>;
 }) {
   const show = sourceSectionsFor(modules);
-  const needsMeta = show.social || show.ads;
+  const existing = [
+    ...settings.adAccounts.map((a) => a.platform),
+    ...settings.connections.flatMap((c) =>
+      (Object.keys(AD_PLATFORM_PROVIDER) as AdChannel[]).filter((p) => AD_PLATFORM_PROVIDER[p] === c.provider),
+    ),
+  ];
+  const adChannels = adChannelsFor(modules, channels, existing);
+  const adProviders = adChannels.map((c) => AD_PLATFORM_PROVIDER[c]).filter((p) => p !== "META");
+  const needsMeta = show.social || adChannels.includes("META");
+  const providers: CardProvider[] = [
+    ...(needsMeta ? (["META"] as const) : []),
+    ...(show.seo ? (["GOOGLE"] as const) : []),
+    ...adProviders,
+  ];
+  const connectionsOf = (p: CardProvider) => settings.connections.filter((c) => c.provider === p);
 
   return (
     <div className="space-y-7">
       <p className="text-sm text-muted-foreground">{tc.wizard.sourcesHint}</p>
 
-      {(needsMeta && !metaConfigured) || (show.seo && !googleConfigured) ? (
+      {providers.some((p) => !configured[p]) ? (
         <Alert>
           <Plug className="size-4" />
           <AlertTitle>{tc.wizard.setupNeededTitle}</AlertTitle>
@@ -54,33 +70,35 @@ export function StepSources({
         </Alert>
       ) : null}
 
-      {needsMeta ? (
+      {providers.map((p) => (
         <ConnectionCard
-          provider="META"
+          key={p}
+          provider={p}
           clientId={clientId}
           slug={slug}
-          connections={settings.connections.filter((c) => c.provider === "META")}
-          configured={metaConfigured}
+          connections={connectionsOf(p)}
+          configured={configured[p]}
           canManage
         >
-          {show.social ? (
+          {p === "META" && show.social ? (
             <SocialAccountsList clientId={clientId} accounts={settings.socialAccounts} canManage />
           ) : null}
-          {show.ads ? <AdAccountsList clientId={clientId} accounts={settings.adAccounts} canManage /> : null}
+          {p === "GOOGLE" ? <SeoPropertiesList clientId={clientId} properties={settings.seoProperties} canManage /> : null}
         </ConnectionCard>
-      ) : null}
+      ))}
 
-      {show.seo ? (
-        <ConnectionCard
-          provider="GOOGLE"
-          clientId={clientId}
-          slug={slug}
-          connections={settings.connections.filter((c) => c.provider === "GOOGLE")}
-          configured={googleConfigured}
-          canManage
-        >
-          <SeoPropertiesList clientId={clientId} properties={settings.seoProperties} canManage />
-        </ConnectionCard>
+      {adChannels.length > 0 ? (
+        <Card>
+          <CardContent>
+            <AdAccountsList
+              clientId={clientId}
+              accounts={settings.adAccounts}
+              options={settings.adAccountOptions}
+              platforms={adChannels}
+              canManage
+            />
+          </CardContent>
+        </Card>
       ) : null}
 
       <WizardNav

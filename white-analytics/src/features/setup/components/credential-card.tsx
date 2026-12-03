@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import type { IntegrationStatus } from "@/lib/integrations";
 import { clearCredentialAction, saveCredentialAction } from "@/features/setup/actions";
@@ -36,6 +37,24 @@ export type CredentialLabels = {
   publicOptional?: boolean;
 };
 
+/** A non-secret extra setting saved in IntegrationSetting.meta (e.g. Shopee region). */
+export type CredentialExtraField = {
+  key: string;
+  label: string;
+  options: { value: string; label: string }[];
+  defaultValue: string;
+};
+
+function initialExtras(fields: CredentialExtraField[] | undefined, meta: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  const stored = meta && typeof meta === "object" ? (meta as Record<string, unknown>) : {};
+  for (const f of fields ?? []) {
+    const v = stored[f.key];
+    out[f.key] = typeof v === "string" && f.options.some((o) => o.value === v) ? v : f.defaultValue;
+  }
+  return out;
+}
+
 /**
  * One provider's credentials: public id + secret, save / save-and-verify /
  * clear, and where the effective value comes from (app DB vs deployed env).
@@ -46,14 +65,17 @@ export function CredentialCard({
   labels,
   redirectUri,
   icon,
+  extraFields,
 }: {
   integration: IntegrationKey;
   status: IntegrationStatus;
   labels: CredentialLabels;
   redirectUri?: string;
   icon?: React.ReactNode;
+  extraFields?: CredentialExtraField[];
 }) {
   const [publicId, setPublicId] = React.useState(status.publicId ?? "");
+  const [extra, setExtra] = React.useState<Record<string, string>>(() => initialExtras(extraFields, status.meta));
   const [secret, setSecret] = React.useState("");
   const [pending, startTransition] = React.useTransition();
   const [copied, setCopied] = React.useState(false);
@@ -61,7 +83,13 @@ export function CredentialCard({
 
   const submit = (verify: boolean) =>
     startTransition(async () => {
-      const res = await saveCredentialAction({ key: integration, publicId, secret, verify });
+      const res = await saveCredentialAction({
+        key: integration,
+        publicId,
+        secret,
+        verify,
+        extra: extraFields?.length ? extra : undefined,
+      });
       if (!res.ok) {
         toast.error(res.error);
         return;
@@ -146,6 +174,32 @@ export function CredentialCard({
             {status.secretMasked ? <p className="text-xs text-muted-foreground">{ts.secretKept}</p> : null}
           </div>
         </div>
+
+        {extraFields?.length ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {extraFields.map((f) => (
+              <div key={f.key} className="space-y-1.5">
+                <Label htmlFor={`${idBase}-${f.key}`}>{f.label}</Label>
+                <Select
+                  value={extra[f.key] ?? f.defaultValue}
+                  onValueChange={(v) => setExtra((cur) => ({ ...cur, [f.key]: v }))}
+                  disabled={pending}
+                >
+                  <SelectTrigger id={`${idBase}-${f.key}`} className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {f.options.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ))}
+          </div>
+        ) : null}
 
         <p className="text-xs text-muted-foreground">{labels.where}</p>
 

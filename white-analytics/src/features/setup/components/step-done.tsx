@@ -13,6 +13,9 @@ export function StepDone({ overview }: { overview: SetupOverview }) {
   const rows: { label: string; real: boolean; note: string }[] = [
     { label: ts.labelMeta, real: statuses.META.configured, note: statuses.META.configured ? ts.publishMode(review.publishReady) : ts.modeDemo },
     { label: ts.labelGoogle, real: statuses.GOOGLE.configured, note: statuses.GOOGLE.configured ? ts.modeReal : ts.modeDemo },
+    { label: ts.labelGoogleAds, real: statuses.GOOGLE_ADS.configured && statuses.GOOGLE.configured, note: statuses.GOOGLE_ADS.configured && statuses.GOOGLE.configured ? ts.modeReal : ts.modeDemo },
+    { label: ts.labelTiktokAds, real: statuses.TIKTOK_ADS.configured, note: statuses.TIKTOK_ADS.configured ? ts.modeReal : ts.modeDemo },
+    { label: ts.labelShopee, real: statuses.SHOPEE.configured, note: statuses.SHOPEE.configured ? ts.modeReal : ts.modeDemo },
     { label: ts.labelDfs, real: statuses.DATAFORSEO.configured, note: statuses.DATAFORSEO.configured ? ts.modeReal : ts.modeDemo },
     { label: ts.labelApify, real: statuses.APIFY.configured, note: statuses.APIFY.configured ? ts.apifyMode : ts.modeDemo },
     { label: ts.labelAi, real: statuses.OPENROUTER.configured, note: statuses.OPENROUTER.configured ? ts.modeReal : ts.modeDemo },

@@ -1,6 +1,9 @@
 import "server-only";
 import { fetchApifyUsage } from "@/lib/providers/apify/client";
 import { META_GRAPH_BASE } from "@/lib/providers/meta-graph/version";
+import { normalizeCustomerId } from "@/lib/providers/google-ads/request";
+import { TIKTOK_ADS_BASE } from "@/lib/providers/tiktok-ads/request";
+import { buildShopeeUrl, shopeeBaseUrl, shopeeTimestamp } from "@/lib/providers/shopee-ads/request";
 
 /**
  * Credential checks for the setup wizard — one cheap call per provider that
@@ -114,5 +117,72 @@ export async function verifyApify(token: string): Promise<VerifyResult> {
     return { ok: true, message: `Token Apify valid${who}.${usage}`, detail: u.monthlyUsageUsd != null ? { monthlyUsageUsd: u.monthlyUsageUsd } : undefined };
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/**
+ * Google Ads has no app-only check: every call needs a user OAuth token, and
+ * the developer token is only tested on the first real request. So this only
+ * validates the format (22-character token, optional 10-digit manager id) and
+ * that the Google OAuth client from the Google step is present.
+ */
+export function verifyGoogleAds(developerToken: string, loginCustomerId: string | null, googleClientReady: boolean): VerifyResult {
+  if (!/^[A-Za-z0-9_-]{20,24}$/.test(developerToken.trim())) {
+    return { ok: false, message: "Format developer token tidak dikenali. Salin ulang dari Google Ads → Tools → API Center." };
+  }
+  if (loginCustomerId && !normalizeCustomerId(loginCustomerId)) {
+    return { ok: false, message: "Login customer ID harus 10 angka, contoh 123-456-7890." };
+  }
+  if (!googleClientReady) {
+    return { ok: false, message: "Developer token tersimpan, tapi Client ID dan Secret Google di langkah Google masih kosong." };
+  }
+  return {
+    ok: true,
+    message: "Format developer token benar. Google baru mengujinya saat klien pertama menghubungkan akun Google Ads.",
+  };
+}
+
+/**
+ * TikTok has no app-only endpoint either. Exchanging a dummy auth_code tells
+ * a wrong app id/secret apart from a merely invalid code. The error wording
+ * is not documented, so an unclear answer is reported as unverified.
+ */
+export async function verifyTikTokAds(appId: string, secret: string): Promise<VerifyResult> {
+  try {
+    const { json } = await get(`${TIKTOK_ADS_BASE}/oauth2/access_token/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ app_id: appId, secret, auth_code: "white-analytics-probe" }),
+    });
+    const msg = String((json as { message?: string } | null)?.message ?? "");
+    if (/auth[_ ]?code/i.test(msg)) return { ok: true, message: "App ID dan secret TikTok dikenali." };
+    if (/app[_ ]?id|secret|app not exist/i.test(msg)) return { ok: false, message: `TikTok menolak: ${msg}` };
+    return { ok: false, message: msg ? `Belum bisa dipastikan. TikTok menjawab: ${msg}` : "TikTok tidak memberi jawaban yang jelas." };
+  } catch (e) {
+    return { ok: false, message: `Tidak bisa menghubungi TikTok: ${errMessage(e)}` };
+  }
+}
+
+/** Signed public call: a wrong partner id or key fails the signature check. */
+export async function verifyShopee(partnerId: string, partnerKey: string, region: string | null): Promise<VerifyResult> {
+  if (!/^\d+$/.test(partnerId.trim())) return { ok: false, message: "Partner ID Shopee harus berupa angka." };
+  try {
+    const url = buildShopeeUrl({
+      baseUrl: shopeeBaseUrl(region),
+      path: "/api/v2/public/get_shops_by_partner",
+      partnerId: partnerId.trim(),
+      partnerKey,
+      timestamp: shopeeTimestamp(),
+      params: { page_size: 1, page_no: 1 },
+    });
+    const { status, json } = await get(url);
+    const body = json as { error?: string; message?: string; authed_shop_list?: unknown[] } | null;
+    if (status === 200 && body && !body.error) {
+      const n = Array.isArray(body.authed_shop_list) ? body.authed_shop_list.length : null;
+      return { ok: true, message: n ? "Partner ID dan key Shopee valid. Sudah ada toko yang memberi izin." : "Partner ID dan key Shopee valid." };
+    }
+    return { ok: false, message: body?.message ? `Shopee menolak: ${body.message}` : `Shopee menjawab status ${status}.` };
+  } catch (e) {
+    return { ok: false, message: `Tidak bisa menghubungi Shopee: ${errMessage(e)}` };
   }
 }

@@ -36,7 +36,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         items: [
           {
             title: "Buat project",
-            text: "Klik “Klien baru” di sidebar. Pilih jenis project (SEO, Social Media, Meta Ads, atau gabungan) — langkah berikutnya menyesuaikan pilihan itu. Isi nama klien; alamat dashboard dibuat otomatis dari nama.",
+            text: "Klik “Klien baru” di sidebar. Pilih jenis project (SEO, Social Media, Iklan, atau gabungan). Untuk Iklan, centang kanalnya: Meta, Google, TikTok, atau Shopee. Langkah berikutnya menyesuaikan pilihan itu. Isi nama klien; alamat dashboard dibuat otomatis dari nama.",
           },
           {
             title: "Hubungkan sumber data",
@@ -270,9 +270,13 @@ export const GUIDE_SECTIONS: GuideSection[] = [
           { term: "OpenRouter", text: "Model AI untuk teks (ringkasan laporan, Campaign Builder, chatbot) dan pembuatan gambar di Studio Desain. Tanpa kunci AI sama sekali, hasil teks memakai templat." },
           { term: "Ollama (DeepSeek)", text: "Pengganti OpenRouter untuk semua AI teks. Isi OLLAMA_API_KEY di Environment Variables Vercel dan .env server backend, lalu deploy ulang keduanya. Model bawaannya deepseek-v4.1-flash dan bisa diganti lewat OLLAMA_MODEL. Selama kunci ini terisi, Ollama menang atas kunci OpenRouter di wizard. Kosongkan untuk kembali ke OpenRouter." },
           { term: "TikTok", text: "Analitik nyata bila Apify diisi (profil & video publik); publikasi belum tersedia (butuh persetujuan Content Posting API)." },
+          { term: "Google Ads (developer token)", text: "Langkah Iklan. Butuh developer token dari akun manajer (MCC) agency Anda dan Client ID Google dari langkah Google. Token baru hanya bisa membaca akun uji; ajukan Basic Access ke Google agar bisa membaca akun klien. Login customer ID diisi bila akun klien berada di bawah MCC." },
+          { term: "TikTok Ads (App ID/Secret)", text: "Langkah Iklan. Butuh aplikasi TikTok for Business milik agency yang sudah disetujui TikTok. Campaign GMV Max untuk TikTok Shop dan Tokopedia ikut terbaca, dengan GMV sebagai nilai penjualan." },
+          { term: "Shopee Ads (Partner ID/key)", text: "Langkah Iklan. Butuh aplikasi Shopee Open Platform milik agency yang sudah disetujui Shopee. Pemilik toko memberi izin lewat halaman Shopee; izin itu berlaku sampai satu tahun lalu perlu diulang. Data Shopee hanya sampai level campaign." },
         ],
       },
       { kind: "note", tone: "info", text: "Tanpa satu pun kredensial, seluruh aplikasi tetap bisa dipakai dengan data demo — cocok untuk onboarding tim sebelum kredensial siap." },
+      { kind: "note", tone: "info", text: "Google, TikTok, dan Shopee meninjau aplikasi Anda sebelum membuka akses API, dan prosesnya bisa makan beberapa minggu. Ajukan lebih awal. Sampai kuncinya terisi, kanal iklan itu memakai data demo, termasuk saat Anda menekan “Simulasikan koneksi”." },
       { kind: "note", tone: "warn", text: "Saat Ollama aktif, data yang diproses AI (angka laporan, memo keuangan, data kandidat, kinerja karyawan, dan chat lead) dikirim ke server ollama.com. Pastikan kebijakan datanya sudah dicek sebelum dipakai untuk data klien." },
     ],
   },

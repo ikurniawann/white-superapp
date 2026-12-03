@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { WizardNav } from "@/features/clients/components/wizard/wizard-nav";
 import { cn } from "@/lib/utils";
-import { PROJECT_TYPES, wizardHref, type ProjectType } from "@/features/clients/wizard";
+import { AD_CHANNELS, PROJECT_TYPES, wizardHref, type AdChannel, type ProjectType } from "@/features/clients/wizard";
+import { AD_PLATFORM_LABEL } from "@/features/clients/connection-providers";
 import { tc } from "@/features/clients/strings";
 import { t } from "@/i18n/id";
 
@@ -21,14 +22,18 @@ const CHOICES: { key: ProjectType; icon: typeof Search; label: string; desc: str
  * Step 1 — what kind of project this is. Nothing is written yet; the choice
  * travels in the URL so the operator can go back and change it freely.
  */
-export function StepTypes({ initial }: { initial: ProjectType[] }) {
+export function StepTypes({ initial, initialChannels }: { initial: ProjectType[]; initialChannels: AdChannel[] }) {
   const router = useRouter();
   const [selected, setSelected] = React.useState<ProjectType[]>(initial);
+  const [channels, setChannels] = React.useState<AdChannel[]>(initialChannels.length > 0 ? initialChannels : ["META"]);
   const [error, setError] = React.useState<string>();
   const [pending, startTransition] = React.useTransition();
 
   const toggle = (key: ProjectType) =>
     setSelected((cur) => (cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]));
+
+  const toggleChannel = (key: AdChannel) =>
+    setChannels((cur) => (cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]));
 
   const selectAll = () => setSelected([...PROJECT_TYPES]);
   const allSelected = selected.length === PROJECT_TYPES.length;
@@ -39,8 +44,13 @@ export function StepTypes({ initial }: { initial: ProjectType[] }) {
       setError(tc.wizard.pickOneChannel);
       return;
     }
+    const ads = selected.includes("ADS");
+    if (ads && channels.length === 0) {
+      setError(tc.wizard.pickOneAdChannel);
+      return;
+    }
     setError(undefined);
-    startTransition(() => router.push(wizardHref("profil", { types: selected })));
+    startTransition(() => router.push(wizardHref("profil", { types: selected, channels: ads ? channels : [] })));
   };
 
   return (
@@ -49,27 +59,44 @@ export function StepTypes({ initial }: { initial: ProjectType[] }) {
         {CHOICES.map((c) => {
           const on = selected.includes(c.key);
           return (
-            <label
+            <div
               key={c.key}
               className={cn(
-                "lift flex cursor-pointer items-start gap-3.5 rounded-xl border p-4",
+                "lift rounded-xl border",
                 on ? "border-brand/45 bg-accent/60" : "hover:bg-muted/50",
               )}
             >
-              <Checkbox
-                checked={on}
-                onCheckedChange={() => toggle(c.key)}
-                disabled={pending}
-                className="mt-0.5"
-              />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2 text-sm font-semibold">
-                  <c.icon className={cn("size-4", on ? "text-brand" : "text-muted-foreground")} />
-                  {c.label}
+              <label className="flex cursor-pointer items-start gap-3.5 p-4">
+                <Checkbox
+                  checked={on}
+                  onCheckedChange={() => toggle(c.key)}
+                  disabled={pending}
+                  className="mt-0.5"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2 text-sm font-semibold">
+                    <c.icon className={cn("size-4", on ? "text-brand" : "text-muted-foreground")} />
+                    {c.label}
+                  </span>
+                  <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{c.desc}</span>
                 </span>
-                <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{c.desc}</span>
-              </span>
-            </label>
+              </label>
+              {c.key === "ADS" && on ? (
+                <fieldset className="flex flex-wrap gap-x-5 gap-y-2.5 border-t border-brand/20 px-4 py-3 sm:pl-12">
+                  <legend className="sr-only">{tc.wizard.adChannelsLegend}</legend>
+                  {AD_CHANNELS.map((ch) => (
+                    <label key={ch} className="flex cursor-pointer items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={channels.includes(ch)}
+                        onCheckedChange={() => toggleChannel(ch)}
+                        disabled={pending}
+                      />
+                      {AD_PLATFORM_LABEL[ch]}
+                    </label>
+                  ))}
+                </fieldset>
+              ) : null}
+            </div>
           );
         })}
       </div>

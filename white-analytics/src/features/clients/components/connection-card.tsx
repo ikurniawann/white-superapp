@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { FlaskConical, Globe, Loader2, PlugZap, Unplug } from "lucide-react";
+import { FlaskConical, Globe, Loader2, Megaphone, PlugZap, ShoppingBag, Unplug } from "lucide-react";
 import { toast } from "@/lib/toast";
 import {
   AlertDialog,
@@ -19,9 +19,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { InfoHint } from "@/components/dashboard/info-hint";
 import { PlatformIcon } from "@/features/social/components/platform-icon";
 import { disconnectConnectionAction, simulateConnectionAction } from "@/features/clients/actions-resources";
 import type { SettingsConnection } from "@/features/clients/queries";
+import {
+  CONNECTION_PROVIDERS,
+  connectStartPath,
+  type CardProvider,
+  type ConnectionIcon,
+} from "@/features/clients/connection-providers";
 import { formatDate } from "@/lib/format";
 import { t } from "@/i18n/id";
 import { tc } from "@/features/clients/strings";
@@ -31,9 +38,18 @@ function scopeLabel(scope: string): string {
   return scope;
 }
 
+function ProviderIcon({ icon }: { icon: ConnectionIcon }) {
+  if (icon === "meta") return <PlatformIcon platform="FACEBOOK" className="size-4" />;
+  if (icon === "tiktok") return <PlatformIcon platform="TIKTOK" className="size-4" />;
+  if (icon === "google-ads") return <Megaphone className="size-4 text-muted-foreground" />;
+  if (icon === "shopee") return <ShoppingBag className="size-4 text-muted-foreground" />;
+  return <Globe className="size-4 text-muted-foreground" />;
+}
+
 /**
- * One provider card (META or GOOGLE): connection status, connect / simulate /
- * disconnect controls, plus the linked resource lists passed as children.
+ * One provider card (any entry of CONNECTION_PROVIDERS): connection status,
+ * connect / simulate / disconnect controls, plus the linked resource lists
+ * passed as children.
  */
 export function ConnectionCard({
   provider,
@@ -44,7 +60,7 @@ export function ConnectionCard({
   canManage,
   children,
 }: {
-  provider: "META" | "GOOGLE";
+  provider: CardProvider;
   clientId: string;
   slug: string;
   connections: SettingsConnection[];
@@ -53,11 +69,8 @@ export function ConnectionCard({
   children?: React.ReactNode;
 }) {
   const [pending, startTransition] = React.useTransition();
-  const isMeta = provider === "META";
-  const title = isMeta ? t.settings.meta : t.settings.google;
-  const description = isMeta ? t.settings.metaDesc : t.settings.googleDesc;
-  const connectLabel = isMeta ? t.settings.connectMeta : t.settings.connectGoogle;
-  const startHref = `/api/connections/${isMeta ? "meta" : "google"}/start?client=${slug}`;
+  const def = CONNECTION_PROVIDERS[provider];
+  const startHref = connectStartPath(provider, slug);
 
   const simulate = () => {
     startTransition(async () => {
@@ -85,14 +98,11 @@ export function ConnectionCard({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-          {isMeta ? (
-            <PlatformIcon platform="FACEBOOK" className="size-4" />
-          ) : (
-            <Globe className="size-4 text-muted-foreground" />
-          )}
-          {title}
+          <ProviderIcon icon={def.icon} />
+          {def.title}
+          <InfoHint>{def.scopesLabel}</InfoHint>
         </CardTitle>
-        <CardDescription className="text-xs">{description}</CardDescription>
+        <CardDescription className="text-xs">{def.description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {connections.length === 0 ? (
@@ -103,7 +113,7 @@ export function ConnectionCard({
                 <Button asChild size="xs">
                   {/* full navigation — route handler redirects to the provider dialog */}
                   <a href={startHref}>
-                    <PlugZap className="size-3.5" /> {connectLabel}
+                    <PlugZap className="size-3.5" /> {def.connectLabel}
                   </a>
                 </Button>
               ) : (

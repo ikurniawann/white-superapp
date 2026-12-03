@@ -9,9 +9,16 @@ import { StepSources } from "@/features/clients/components/wizard/step-sources";
 import { StepAccess } from "@/features/clients/components/wizard/step-access";
 import { StepDone } from "@/features/clients/components/wizard/step-done";
 import { getClientSettings, listUserOptions } from "@/features/clients/queries";
-import { WIZARD_META, WIZARD_STEPS, parseTypes, resolveStep, wizardHref, type WizardStep } from "@/features/clients/wizard";
-import { googleConfigured } from "@/lib/providers/google-oauth";
-import { metaConfigured } from "@/lib/providers/meta-oauth";
+import {
+  WIZARD_META,
+  WIZARD_STEPS,
+  parseChannels,
+  parseTypes,
+  resolveStep,
+  wizardHref,
+  type WizardStep,
+} from "@/features/clients/wizard";
+import { getConnectionConfigured } from "@/features/clients/connection-config";
 import { requireUser } from "@/lib/rbac";
 import { tc } from "@/features/clients/strings";
 
@@ -29,6 +36,7 @@ export default async function NewClientWizardPage(props: PageProps<"/clients/new
   const slugParam = typeof sp.client === "string" ? sp.client : undefined;
   const stepParam = typeof sp.step === "string" ? sp.step : undefined;
   const types = parseTypes(typeof sp.types === "string" ? sp.types : undefined);
+  const channels = parseChannels(typeof sp.channels === "string" ? sp.channels : undefined);
 
   const client = slugParam
     ? await db.client.findUnique({
@@ -53,7 +61,11 @@ export default async function NewClientWizardPage(props: PageProps<"/clients/new
       <>
         <PageHeader eyebrow={tc.wizard.eyebrow} title={tc.wizard.title} description={tc.wizard.subtitle} />
         <WizardShell steps={steps} current={step}>
-          {step === "jenis" ? <StepTypes initial={types} /> : <StepProfile types={types} />}
+          {step === "jenis" ? (
+            <StepTypes initial={types} initialChannels={channels} />
+          ) : (
+            <StepProfile types={types} channels={channels} />
+          )}
         </WizardShell>
       </>
     );
@@ -73,15 +85,15 @@ export default async function NewClientWizardPage(props: PageProps<"/clients/new
   return (
     <>
       <PageHeader eyebrow={tc.wizard.eyebrow} title={client.name} description={tc.wizard.subtitle} />
-      <WizardShell steps={steps} current={step} hrefFor={(k) => wizardHref(k as WizardStep, { slug: client.slug })}>
+      <WizardShell steps={steps} current={step} hrefFor={(k) => wizardHref(k as WizardStep, { slug: client.slug, channels })}>
         {step === "sumber" && settings ? (
           <StepSources
             clientId={client.id}
             slug={client.slug}
             modules={modules}
+            channels={channels}
             settings={settings}
-            metaConfigured={metaConfigured()}
-            googleConfigured={googleConfigured()}
+            configured={getConnectionConfigured()}
           />
         ) : null}
 

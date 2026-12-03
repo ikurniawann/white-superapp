@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
   WIZARD_STEPS,
+  adChannelsFor,
+  parseChannels,
+  serializeChannels,
   nextStep,
   parseTypes,
   prevStep,
@@ -69,5 +72,22 @@ describe("wizard steps", () => {
   it("requires a website only for SEO projects", () => {
     expect(websiteRequiredFor(["SEO"])).toBe(true);
     expect(websiteRequiredFor(["SOCIAL", "ADS"])).toBe(false);
+  });
+
+  it("parses ad channels from the URL and carries them in links", () => {
+    expect(parseChannels("tiktok,META,bogus,META")).toEqual(["META", "TIKTOK"]);
+    expect(parseChannels(undefined)).toEqual([]);
+    expect(serializeChannels(["SHOPEE", "GOOGLE"])).toBe("GOOGLE,SHOPEE");
+    expect(wizardHref("profil", { types: ["ADS"], channels: ["TIKTOK", "META"] })).toBe(
+      "/clients/new?step=profil&types=ADS&channels=META%2CTIKTOK",
+    );
+    expect(wizardHref("sumber", { slug: "kopi", channels: [] })).toBe("/clients/new?step=sumber&client=kopi");
+  });
+
+  it("shows the chosen ad channels, or Meta plus existing ones on a resumed link", () => {
+    expect(adChannelsFor(["SEO"], ["GOOGLE"])).toEqual([]);
+    expect(adChannelsFor(["ADS"], ["SHOPEE", "GOOGLE"])).toEqual(["GOOGLE", "SHOPEE"]);
+    expect(adChannelsFor(["ADS"], [])).toEqual(["META"]);
+    expect(adChannelsFor(["ADS"], [], ["TIKTOK"])).toEqual(["META", "TIKTOK"]);
   });
 });

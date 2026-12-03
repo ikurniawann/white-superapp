@@ -2,8 +2,21 @@
  * Integration registry — pure (no DB, no env access) so the wizard, the env
  * hydrator and the tests agree on one list.
  */
-export const INTEGRATION_KEYS = ["META", "GOOGLE", "DATAFORSEO", "APIFY", "OPENROUTER"] as const;
+export const INTEGRATION_KEYS = [
+  "META",
+  "GOOGLE",
+  "DATAFORSEO",
+  "APIFY",
+  "OPENROUTER",
+  "GOOGLE_ADS",
+  "TIKTOK_ADS",
+  "SHOPEE",
+  "TIKTOK",
+] as const;
 export type IntegrationKey = (typeof INTEGRATION_KEYS)[number];
+
+/** Shopee Open Platform regions (keys of SHOPEE_REGIONS in lib/providers/shopee-ads). */
+export const SHOPEE_REGION_OPTIONS = ["global", "br", "cn", "test"] as const;
 
 export type IntegrationDef = {
   key: IntegrationKey;
@@ -13,6 +26,12 @@ export type IntegrationDef = {
   secretEnv: string;
   /** both halves required for "configured"? OpenRouter only needs the key. */
   publicRequired: boolean;
+  /**
+   * Extra non-secret settings stored in IntegrationSetting.meta and copied into
+   * process.env on hydrate (e.g. the Shopee API region). `options` restricts
+   * the value to a fixed list.
+   */
+  extraFields?: { key: string; env: string; options?: readonly string[] }[];
 };
 
 export const INTEGRATIONS: Record<IntegrationKey, IntegrationDef> = {
@@ -21,7 +40,45 @@ export const INTEGRATIONS: Record<IntegrationKey, IntegrationDef> = {
   DATAFORSEO: { key: "DATAFORSEO", publicEnv: "DATAFORSEO_LOGIN", secretEnv: "DATAFORSEO_PASSWORD", publicRequired: true },
   APIFY: { key: "APIFY", publicEnv: "APIFY_ACTORS", secretEnv: "APIFY_TOKEN", publicRequired: false },
   OPENROUTER: { key: "OPENROUTER", publicEnv: "OPENROUTER_MODEL", secretEnv: "OPENROUTER_API_KEY", publicRequired: false },
+  // Same env names as the Go registry (white-backend internal/integrations/domain/registry.go).
+  GOOGLE_ADS: { key: "GOOGLE_ADS", publicEnv: "GOOGLE_ADS_LOGIN_CUSTOMER_ID", secretEnv: "GOOGLE_ADS_DEVELOPER_TOKEN", publicRequired: false },
+  TIKTOK_ADS: { key: "TIKTOK_ADS", publicEnv: "TIKTOK_ADS_APP_ID", secretEnv: "TIKTOK_ADS_APP_SECRET", publicRequired: true },
+  SHOPEE: {
+    key: "SHOPEE",
+    publicEnv: "SHOPEE_PARTNER_ID",
+    secretEnv: "SHOPEE_PARTNER_KEY",
+    publicRequired: true,
+    extraFields: [{ key: "region", env: "SHOPEE_REGION", options: SHOPEE_REGION_OPTIONS }],
+  },
+  TIKTOK: { key: "TIKTOK", publicEnv: "TIKTOK_CLIENT_KEY", secretEnv: "TIKTOK_CLIENT_SECRET", publicRequired: true },
 };
+
+/**
+ * Keep only the extra fields a provider declares, with allowed values.
+ * Returns null when nothing valid is left.
+ */
+export function sanitizeExtra(def: IntegrationDef, raw: Record<string, string> | undefined): Record<string, string> | null {
+  if (!raw || !def.extraFields?.length) return null;
+  const out: Record<string, string> = {};
+  for (const f of def.extraFields) {
+    const v = raw[f.key]?.trim();
+    if (!v) continue;
+    if (f.options && !f.options.includes(v)) continue;
+    out[f.key] = v;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/** Extra field values from a stored meta blob, ready to copy into process.env. */
+export function extraEnvFromMeta(def: IntegrationDef, meta: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!def.extraFields?.length || !meta || typeof meta !== "object") return out;
+  for (const f of def.extraFields) {
+    const v = (meta as Record<string, unknown>)[f.key];
+    if (typeof v === "string" && v && (!f.options || f.options.includes(v))) out[f.env] = v;
+  }
+  return out;
+}
 
 export function isIntegrationKey(v: string): v is IntegrationKey {
   return (INTEGRATION_KEYS as readonly string[]).includes(v);

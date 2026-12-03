@@ -14,6 +14,15 @@ export type WizardStep = (typeof WIZARD_STEPS)[number];
 export const PROJECT_TYPES = ["SEO", "SOCIAL", "ADS"] as const;
 export type ProjectType = (typeof PROJECT_TYPES)[number];
 
+/**
+ * Ad channels under the "Iklan" project type. The choice only lives in the
+ * wizard URL (`?channels=META,TIKTOK`); the client row keeps "ADS" in
+ * shareModules, so no schema change is needed.
+ */
+export const AD_CHANNELS = ["META", "GOOGLE", "TIKTOK", "SHOPEE"] as const;
+export type AdChannel = (typeof AD_CHANNELS)[number];
+export const adChannelsSchema = z.array(z.enum(AD_CHANNELS));
+
 export type WizardStepMeta = {
   key: WizardStep;
   index: string;
@@ -113,12 +122,24 @@ export function resolveStep(
   return step;
 }
 
+/** `?channels=tiktok,META` → ordered, de-duplicated, invalid entries dropped. */
+export function parseChannels(raw: string | undefined): AdChannel[] {
+  if (!raw) return [];
+  const wanted = new Set(raw.split(",").map((s) => s.trim().toUpperCase()));
+  return AD_CHANNELS.filter((c) => wanted.has(c));
+}
+
+export function serializeChannels(channels: readonly AdChannel[]): string {
+  return AD_CHANNELS.filter((c) => channels.includes(c)).join(",");
+}
+
 export function wizardHref(
   step: WizardStep,
-  opts: { slug?: string; types?: readonly ProjectType[] } = {},
+  opts: { slug?: string; types?: readonly ProjectType[]; channels?: readonly AdChannel[] } = {},
 ): string {
   const q = new URLSearchParams({ step });
   if (opts.types && opts.types.length > 0) q.set("types", serializeTypes(opts.types));
+  if (opts.channels && opts.channels.length > 0) q.set("channels", serializeChannels(opts.channels));
   if (opts.slug) q.set("client", opts.slug);
   return `/clients/new?${q.toString()}`;
 }
@@ -134,6 +155,20 @@ export function sourceSectionsFor(types: readonly string[]): {
     seo: types.includes("SEO"),
     ads: types.includes("ADS"),
   };
+}
+
+/**
+ * Ad channels step 3 shows. Explicit choice wins; without one (resumed URL,
+ * old links) show Meta plus any channel the client already has data for.
+ */
+export function adChannelsFor(
+  types: readonly string[],
+  chosen: readonly AdChannel[],
+  existing: readonly string[] = [],
+): AdChannel[] {
+  if (!types.includes("ADS")) return [];
+  if (chosen.length > 0) return AD_CHANNELS.filter((c) => chosen.includes(c));
+  return AD_CHANNELS.filter((c) => c === "META" || existing.includes(c));
 }
 
 /** SEO projects are anchored on a site, so the website field stops being optional. */

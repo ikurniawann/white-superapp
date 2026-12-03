@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 
-export const SETUP_STEPS = ["meta", "google", "seo-data", "apify", "ai", "selesai"] as const;
+export const SETUP_STEPS = ["meta", "google", "iklan", "seo-data", "apify", "ai", "selesai"] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 
 export type SetupStepMeta = { key: SetupStep; index: string; title: string; description: string };
@@ -22,27 +22,33 @@ export const SETUP_META: Record<SetupStep, SetupStepMeta> = {
     title: "Google (Search Console & GA4)",
     description: "OAuth client untuk menarik data pencarian dan analitik situs klien.",
   },
+  iklan: {
+    key: "iklan",
+    index: "03",
+    title: "Iklan",
+    description: "Google Ads, TikTok Ads, dan Shopee Ads. Tiap kanal butuh akses API milik agency dan tinjauan dari platformnya.",
+  },
   "seo-data": {
     key: "seo-data",
-    index: "03",
+    index: "04",
     title: "Data SEO (DataForSEO)",
     description: "Volume kata kunci, SERP harian, backlink, dan domain kompetitor. Bayar per panggilan — ada estimasi biaya di bawah.",
   },
   apify: {
     key: "apify",
-    index: "04",
+    index: "05",
     title: "Data publik (Apify)",
     description: "Posisi SERP untuk rank tracker serta profil & post publik Instagram, TikTok, Facebook — tanpa App Review dan tanpa langganan. Bayar per hasil.",
   },
   ai: {
     key: "ai",
-    index: "05",
+    index: "06",
     title: "AI insight (OpenRouter)",
     description: "Ringkasan naratif di laporan. Tanpa kunci, ringkasan memakai templat.",
   },
   selesai: {
     key: "selesai",
-    index: "06",
+    index: "07",
     title: "Selesai",
     description: "Ringkasan mode tiap integrasi dan langkah berikutnya.",
   },

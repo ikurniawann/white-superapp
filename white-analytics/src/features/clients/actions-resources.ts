@@ -10,6 +10,16 @@ import { t } from "@/i18n/id";
 import { tc } from "@/features/clients/strings";
 import { SOCIAL_PLATFORMS } from "@/features/clients/constants";
 import {
+  AD_PLATFORM_PROVIDER,
+  CARD_PROVIDERS,
+  demoAccountId,
+  normalizeAdAccountId,
+  type CardProvider,
+} from "@/features/clients/connection-providers";
+import { buildAdConnectionMeta, parseAdConnectionMeta } from "@/lib/providers/ads-platform/connection-meta";
+import { AD_PLATFORMS } from "@/lib/providers/ads-platform/types";
+import { GOOGLE_ADS_OAUTH_SCOPES } from "@/lib/providers/google-ads/oauth";
+import {
   emptyToNull,
   isUniqueViolation,
   manageContext,
@@ -29,7 +39,27 @@ export async function disconnectConnectionAction(clientId: string, connectionId:
   return ok(undefined);
 }
 
-const providerSchema = z.enum(["META", "GOOGLE"]);
+const providerSchema = z.enum(CARD_PROVIDERS);
+
+/** Scopes stored on a simulated connection, so the card looks like a real one. */
+function demoScopes(p: CardProvider): string[] {
+  if (p === "META") return META_SCOPES;
+  if (p === "GOOGLE") return GOOGLE_SCOPES;
+  if (p === "GOOGLE_ADS") return GOOGLE_ADS_OAUTH_SCOPES;
+  if (p === "SHOPEE") return ["shop"];
+  return ["scope:4"];
+}
+
+/**
+ * Demo accounts a simulated ad connection "can reach", so the account picker
+ * works in demo mode too. The mock adapters accept any id deterministically.
+ */
+function demoAdAccounts(p: CardProvider): { id: string; name: string }[] | null {
+  if (p === "GOOGLE_ADS") return [{ id: "1234567890", name: "Akun Google Ads demo" }];
+  if (p === "TIKTOK_ADS") return [{ id: "7000000000000000001", name: "Akun TikTok Ads demo" }];
+  if (p === "SHOPEE") return [{ id: "100000001", name: "Toko Shopee demo" }];
+  return null;
+}
 
 /** Demo mode: create a mock Connection row when real credentials are absent. */
 export async function simulateConnectionAction(clientId: string, provider: string): Promise<ActionResult<void>> {
@@ -38,13 +68,15 @@ export async function simulateConnectionAction(clientId: string, provider: strin
   const parsed = providerSchema.safeParse(provider);
   if (!parsed.success) return fail(t.errors.VALIDATION, "VALIDATION");
   const p = parsed.data;
-  const accountId = p === "META" ? "demo-meta" : "demo-google";
+  const accountId = demoAccountId(p);
+  const accounts = demoAdAccounts(p);
   const payload = {
-    displayName: "Akun demo",
+    displayName: p === "SHOPEE" ? "Toko demo" : "Akun demo",
     accessTokenEnc: encrypt("mock"),
     refreshTokenEnc: null,
     expiresAt: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
-    scopes: p === "META" ? META_SCOPES : GOOGLE_SCOPES,
+    scopes: demoScopes(p),
+    ...(accounts ? { meta: buildAdConnectionMeta(accounts) } : {}),
   };
   await db.connection.upsert({
     where: { clientId_provider_accountId: { clientId, provider: p, accountId } },
@@ -187,26 +219,41 @@ export async function removeSeoPropertyAction(clientId: string, propertyId: stri
   return ok(undefined);
 }
 
-const adAccountSchema = z.object({
-  externalId: z.string().trim().min(2).max(40),
-  name: z.string().trim().min(1, tc.form.nameRequired).max(80),
-});
+const adAccountSchema = z
+  .object({
+    platform: z.enum(AD_PLATFORMS).default("META"),
+    externalId: z.string().trim().min(2).max(40),
+    name: z.string().trim().min(1, tc.form.nameRequired).max(80),
+  })
+  .transform((d) => ({ ...d, externalId: normalizeAdAccountId(d.platform, d.externalId) }));
 
-export async function addAdAccountAction(clientId: string, input: { externalId: string; name: string }): Promise<ActionResult<void>> {
+export async function addAdAccountAction(
+  clientId: string,
+  input: { platform?: string; externalId: string; name: string },
+): Promise<ActionResult<void>> {
   const ctx = await manageContext(clientId);
   if (!ctx) return fail(t.errors.UNAUTHORIZED, "UNAUTHORIZED");
   const parsed = adAccountSchema.safeParse(input);
   if (!parsed.success) return fail(t.errors.VALIDATION, "VALIDATION", zodErrors(parsed.error));
-  const [client, connection] = await Promise.all([
+  const { platform, externalId, name } = parsed.data;
+  // Attach to the connection that can read this platform (META→META, GOOGLE→GOOGLE_ADS, …),
+  // preferring one whose authorization actually lists this account.
+  const provider = AD_PLATFORM_PROVIDER[platform];
+  const [client, connections] = await Promise.all([
     db.client.findUnique({ where: { id: clientId }, select: { currency: true } }),
-    db.connection.findFirst({ where: { clientId, provider: "META" }, select: { id: true } }),
+    db.connection.findMany({ where: { clientId, provider }, select: { id: true, meta: true }, orderBy: { createdAt: "asc" } }),
   ]);
+  const listed = connections.find((c) =>
+    (parseAdConnectionMeta(c.meta)?.accounts ?? []).some((a) => normalizeAdAccountId(platform, a.id) === externalId),
+  );
+  const connection = listed ?? connections[0] ?? null;
   try {
     await db.adAccount.create({
       data: {
         clientId,
-        externalId: parsed.data.externalId,
-        name: parsed.data.name,
+        platform,
+        externalId,
+        name,
         currency: client?.currency ?? "IDR",
         connectionId: connection?.id ?? null,
       },

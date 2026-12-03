@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CheckCircle2, CircleAlert, FlaskConical } from "lucide-react";
 import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader, Section } from "@/components/dashboard/page-header";
 import { ClientProfileForm } from "@/features/clients/components/client-profile-form";
 import { ConnectionCard } from "@/features/clients/components/connection-card";
@@ -10,10 +11,11 @@ import { MembersSection } from "@/features/clients/components/members-section";
 import { AdAccountsList, SeoPropertiesList, SocialAccountsList } from "@/features/clients/components/resource-lists";
 import { ShareSection } from "@/features/clients/components/share-section";
 import { NamingPatternForm } from "@/features/ads-automation/components/naming-pattern-form";
+import { AutoInsightCadenceForm } from "@/features/ads-automation/components/auto-insight-cadence-form";
 import { aa } from "@/features/ads-automation/strings";
 import { getClientSettings, listUserOptions } from "@/features/clients/queries";
-import { googleConfigured } from "@/lib/providers/google-oauth";
-import { metaConfigured } from "@/lib/providers/meta-oauth";
+import { getConnectionConfigured } from "@/features/clients/connection-config";
+import { CARD_PROVIDERS, CONNECTION_PROVIDERS, providerFromConnectedParam } from "@/features/clients/connection-providers";
 import { requireClientAccess, requireUser } from "@/lib/rbac";
 import { t } from "@/i18n/id";
 import { tc } from "@/features/clients/strings";
@@ -47,12 +49,10 @@ async function ClientSettingsPageInner(props: PageProps<"/clients/[slug]/setting
     canManage ? listUserOptions() : Promise.resolve([]),
   ]);
 
-  const metaConnections = settings.connections.filter((c) => c.provider === "META");
-  const googleConnections = settings.connections.filter((c) => c.provider === "GOOGLE");
-  const configured = { meta: metaConfigured(), google: googleConfigured() };
+  const configured = getConnectionConfigured();
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
 
-  const connected = typeof sp.connected === "string" ? sp.connected : undefined;
+  const connected = providerFromConnectedParam(typeof sp.connected === "string" ? sp.connected : undefined);
   const errorKey = typeof sp.error === "string" ? sp.error : undefined;
   const showDemoNotice = sp.demo === "1";
 
@@ -60,12 +60,10 @@ async function ClientSettingsPageInner(props: PageProps<"/clients/[slug]/setting
     <>
       <PageHeader eyebrow={client.name} title={t.settings.title} description={t.settings.subtitle} />
 
-      {connected === "meta" || connected === "google" ? (
+      {connected ? (
         <Alert className="border-[color-mix(in_oklab,var(--status-good)_35%,transparent)] py-2 [&>svg]:text-[var(--status-good)]">
           <CheckCircle2 className="size-4" />
-          <AlertTitle className="text-xs font-medium">
-            {connected === "meta" ? tc.settings.connectedMeta : tc.settings.connectedGoogle}
-          </AlertTitle>
+          <AlertTitle className="text-xs font-medium">{CONNECTION_PROVIDERS[connected].connectedMessage}</AlertTitle>
         </Alert>
       ) : null}
       {showDemoNotice ? (
@@ -99,32 +97,41 @@ async function ClientSettingsPageInner(props: PageProps<"/clients/[slug]/setting
 
       <Section title={t.settings.connections} description={t.settings.connectionsDesc}>
         <div className="grid items-start gap-4 lg:grid-cols-2">
-          <ConnectionCard
-            provider="META"
-            clientId={client.id}
-            slug={client.slug}
-            connections={metaConnections}
-            configured={configured.meta}
-            canManage={canManage}
-          >
-            <SocialAccountsList clientId={client.id} accounts={settings.socialAccounts} canManage={canManage} />
-            <AdAccountsList clientId={client.id} accounts={settings.adAccounts} canManage={canManage} />
-          </ConnectionCard>
-          <ConnectionCard
-            provider="GOOGLE"
-            clientId={client.id}
-            slug={client.slug}
-            connections={googleConnections}
-            configured={configured.google}
-            canManage={canManage}
-          >
-            <SeoPropertiesList clientId={client.id} properties={settings.seoProperties} canManage={canManage} />
-          </ConnectionCard>
+          {CARD_PROVIDERS.map((provider) => (
+            <ConnectionCard
+              key={provider}
+              provider={provider}
+              clientId={client.id}
+              slug={client.slug}
+              connections={settings.connections.filter((c) => c.provider === provider)}
+              configured={configured[provider]}
+              canManage={canManage}
+            >
+              {provider === "META" ? (
+                <SocialAccountsList clientId={client.id} accounts={settings.socialAccounts} canManage={canManage} />
+              ) : provider === "GOOGLE" ? (
+                <SeoPropertiesList clientId={client.id} properties={settings.seoProperties} canManage={canManage} />
+              ) : null}
+            </ConnectionCard>
+          ))}
+          <Card>
+            <CardContent>
+              <AdAccountsList
+                clientId={client.id}
+                accounts={settings.adAccounts}
+                options={settings.adAccountOptions}
+                canManage={canManage}
+              />
+            </CardContent>
+          </Card>
         </div>
       </Section>
 
       <Section title={aa.naming.section}>
-        <NamingPatternForm slug={client.slug} pattern={client.adNamingPattern} canManage={canManage} />
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <NamingPatternForm slug={client.slug} pattern={client.adNamingPattern} canManage={canManage} />
+          <AutoInsightCadenceForm slug={client.slug} cadence={client.autoInsight} canManage={canManage} />
+        </div>
       </Section>
 
       {canManage ? (

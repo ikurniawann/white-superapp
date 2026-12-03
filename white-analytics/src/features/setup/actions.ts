@@ -6,8 +6,18 @@ import { z } from "zod";
 import { getSessionUser } from "@/lib/rbac";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { clearIntegration, getIntegrationStatuses, markSetup, saveIntegration } from "@/lib/integrations";
-import { verifyApify, verifyDataForSeo, verifyGoogleClient, verifyMetaApp, verifyOpenRouter, type VerifyResult } from "@/lib/providers/verify";
-import { INTEGRATIONS, INTEGRATION_KEYS, META_REVIEW_STATUSES, type IntegrationKey } from "@/features/setup/integrations";
+import {
+  verifyApify,
+  verifyDataForSeo,
+  verifyGoogleAds,
+  verifyGoogleClient,
+  verifyMetaApp,
+  verifyOpenRouter,
+  verifyShopee,
+  verifyTikTokAds,
+  type VerifyResult,
+} from "@/lib/providers/verify";
+import { INTEGRATIONS, INTEGRATION_KEYS, META_REVIEW_STATUSES, sanitizeExtra, type IntegrationKey } from "@/features/setup/integrations";
 import { t } from "@/i18n/id";
 import { ts } from "./strings";
 
@@ -16,6 +26,8 @@ const credentialSchema = z.object({
   key: keySchema,
   publicId: z.string().trim().max(300).optional(),
   secret: z.string().trim().max(2000).optional(),
+  /** non-secret extras declared by the provider (stored in IntegrationSetting.meta) */
+  extra: z.record(z.string().max(40), z.string().max(200)).optional(),
   verify: z.boolean().default(false),
 });
 
@@ -44,6 +56,15 @@ async function runVerify(key: IntegrationKey, publicId: string | null, secret: s
       return verifyApify(secret);
     case "OPENROUTER":
       return verifyOpenRouter(secret);
+    case "GOOGLE_ADS":
+      return verifyGoogleAds(secret, publicId, Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET));
+    case "TIKTOK_ADS":
+      return publicId ? verifyTikTokAds(publicId, secret) : { ok: false, message: ts.tiktokAdsAppId };
+    case "SHOPEE":
+      return publicId ? verifyShopee(publicId, secret, process.env.SHOPEE_REGION ?? null) : { ok: false, message: ts.shopeePartnerId };
+    case "TIKTOK":
+      // The posting app is checked when Tahap 6 adds its card; a stored pair is all we can say for now.
+      return { ok: false, message: ts.notVerifiable };
   }
 }
 
@@ -54,12 +75,22 @@ export async function saveCredentialAction(input: z.input<typeof credentialSchem
   if (!user) return fail(t.errors.UNAUTHORIZED, "UNAUTHORIZED");
   const parsed = credentialSchema.safeParse(input);
   if (!parsed.success) return fail(t.errors.VALIDATION, "VALIDATION");
-  const { key, publicId, secret, verify } = parsed.data;
+  const { key, publicId, secret, verify, extra } = parsed.data;
   const def = INTEGRATIONS[key];
+
+  // Extras merge into the stored meta so other keys (e.g. Meta's review checklist) survive.
+  const cleanExtra = sanitizeExtra(def, extra);
+  let meta: Record<string, unknown> | undefined;
+  if (cleanExtra) {
+    const statuses = await getIntegrationStatuses();
+    const prev = statuses[key].meta && typeof statuses[key].meta === "object" ? (statuses[key].meta as Record<string, unknown>) : {};
+    meta = { ...prev, ...cleanExtra };
+  }
 
   await saveIntegration(key, {
     publicId: publicId === undefined ? undefined : publicId,
     secret: secret ? secret : undefined, // blank keeps the stored secret
+    meta,
     updatedById: user.id,
   });
 

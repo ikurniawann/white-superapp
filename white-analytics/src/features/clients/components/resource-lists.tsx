@@ -39,6 +39,9 @@ import {
 } from "@/features/clients/actions-resources";
 import { SOCIAL_PLATFORMS } from "@/features/clients/constants";
 import type { SettingsData } from "@/features/clients/queries";
+import type { AdPlatform } from "@/generated/prisma/client";
+import { AD_PLATFORMS } from "@/lib/providers/ads-platform/types";
+import { AD_ACCOUNT_PLACEHOLDER, AD_PLATFORM_LABEL, normalizeAdAccountId } from "@/features/clients/connection-providers";
 import type { ActionResult } from "@/lib/action-result";
 import { t } from "@/i18n/id";
 import { tc } from "@/features/clients/strings";
@@ -403,57 +406,129 @@ export function SeoPropertiesList({
 
 // ── Akun iklan ───────────────────────────────────────────────
 
+const MANUAL = "__manual__";
+
 export function AdAccountsList({
   clientId,
   accounts,
+  options,
+  platforms = AD_PLATFORMS,
   canManage,
 }: {
   clientId: string;
   accounts: SettingsData["adAccounts"];
+  /** accounts the client's connections can reach, per platform (picker); empty = typed id */
+  options: SettingsData["adAccountOptions"];
+  /** platforms offered in the picker (wizard narrows it to the chosen channels) */
+  platforms?: readonly AdPlatform[];
   canManage: boolean;
 }) {
   const { pending, run } = useRun();
   const [open, setOpen] = React.useState(false);
+  const [platform, setPlatform] = React.useState<AdPlatform>(platforms[0] ?? "META");
+  const [picked, setPicked] = React.useState<string>(MANUAL);
   const [externalId, setExternalId] = React.useState("");
   const [name, setName] = React.useState("");
 
+  const choicesFor = (p: AdPlatform) => {
+    const taken = new Set(accounts.filter((a) => a.platform === p).map((a) => a.externalId));
+    return (options[p] ?? []).filter((o) => !taken.has(normalizeAdAccountId(p, o.id)));
+  };
+  const choices = choicesFor(platform);
+
+  /** Pre-select the first reachable account; fall back to typing the id. */
+  const select = (p: AdPlatform, id?: string) => {
+    const list = choicesFor(p);
+    const hit = id === MANUAL ? undefined : (list.find((c) => c.id === id) ?? (id ? undefined : list[0]));
+    setPicked(hit ? hit.id : MANUAL);
+    setExternalId(hit ? hit.id : "");
+    setName(hit ? hit.name : "");
+  };
+
+  const changePlatform = (p: AdPlatform) => {
+    setPlatform(p);
+    select(p);
+  };
+
+  const openChange = (next: boolean) => {
+    if (next) select(platform);
+    setOpen(next);
+  };
+
   const submit = () =>
     run(
-      () => addAdAccountAction(clientId, { externalId, name }),
+      () => addAdAccountAction(clientId, { platform, externalId, name }),
       tc.settings.resourceAdded,
-      () => {
-        setOpen(false);
-        setExternalId("");
-        setName("");
-      },
+      () => setOpen(false),
     );
+
+  const manual = picked === MANUAL;
+  const shown = accounts.filter((a) => platforms.includes(a.platform));
 
   return (
     <ListShell
       title={t.settings.adAccounts}
       icon={<Megaphone className="size-3.5" />}
-      count={accounts.length}
+      count={shown.length}
       addButton={
         canManage ? (
           <AddDialog
             title={tc.settings.addAds}
             trigger={<AddTrigger label={tc.settings.addAds} />}
             open={open}
-            onOpenChange={setOpen}
+            onOpenChange={openChange}
             onSubmit={submit}
             pending={pending}
           >
-            <div className="space-y-2">
-              <Label htmlFor="ads-id">{tc.settings.adAccountExternalId}</Label>
-              <Input
-                id="ads-id"
-                value={externalId}
-                onChange={(e) => setExternalId(e.target.value)}
-                placeholder={tc.settings.adAccountPlaceholder}
-                required
-                className="font-mono text-sm"
-              />
-            </div>
+            {platforms.length > 1 ? (
+              <div className="space-y-2">
+                <Label htmlFor="ads-platform">{tc.settings.adPlatform}</Label>
+                <Select value={platform} onValueChange={(v) => changePlatform(v as AdPlatform)}>
+                  <SelectTrigger id="ads-platform" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {platforms.map((p) => (
+                      <SelectItem key={p} value={p}>
+                        {AD_PLATFORM_LABEL[p]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
+            {choices.length > 0 ? (
+              <div className="space-y-2">
+                <Label htmlFor="ads-pick">{tc.settings.adAccountPick}</Label>
+                <Select value={picked} onValueChange={(v) => select(platform, v)}>
+                  <SelectTrigger id="ads-pick" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {choices.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name}
+                        {c.note ? ` (${c.note})` : ""} · {c.id}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value={MANUAL}>{tc.settings.adAccountManual}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
+            {manual ? (
+              <div className="space-y-2">
+                <Label htmlFor="ads-id">{tc.settings.adAccountExternalId}</Label>
+                <Input
+                  id="ads-id"
+                  value={externalId}
+                  onChange={(e) => setExternalId(e.target.value)}
+                  placeholder={AD_ACCOUNT_PLACEHOLDER[platform]}
+                  required
+                  className="font-mono text-sm"
+                />
+              </div>
+            ) : null}
             <div className="space-y-2">
               <Label htmlFor="ads-name">{tc.settings.adAccountName}</Label>
               <Input
@@ -468,15 +543,18 @@ export function AdAccountsList({
         ) : null
       }
     >
-      {accounts.length === 0 ? (
+      {shown.length === 0 ? (
         <EmptyRow />
       ) : (
         <ul className="divide-y rounded-md border">
-          {accounts.map((a) => (
+          {shown.map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
               <span className="flex min-w-0 items-center gap-2">
                 <Megaphone className="size-4 shrink-0 text-muted-foreground" />
                 <span className="truncate">{a.name}</span>
+                <Badge variant="secondary" className="shrink-0 px-1.5 py-0 text-xs">
+                  {AD_PLATFORM_LABEL[a.platform]}
+                </Badge>
                 <span className="truncate font-mono text-xs text-muted-foreground">{a.externalId}</span>
               </span>
               {canManage ? (

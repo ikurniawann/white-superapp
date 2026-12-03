@@ -5,6 +5,7 @@ import { decrypt, encrypt } from "@/lib/crypto";
 import {
   INTEGRATIONS,
   INTEGRATION_KEYS,
+  extraEnvFromMeta,
   isConfiguredPair,
   maskSecret,
   type IntegrationKey,
@@ -45,6 +46,7 @@ function applyRow(row: Row): void {
       /* wrong ENCRYPTION_KEY — leave env untouched */
     }
   }
+  for (const [env, value] of Object.entries(extraEnvFromMeta(def, row.meta))) process.env[env] = value;
 }
 
 /** Token pada baris pertama yang bukan komentar (`#`) atau kosong. */
@@ -135,6 +137,7 @@ export async function clearIntegration(key: IntegrationKey): Promise<void> {
   await db.integrationSetting.deleteMany({ where: { provider: key } });
   delete process.env[INTEGRATIONS[key].publicEnv];
   delete process.env[INTEGRATIONS[key].secretEnv];
+  for (const f of INTEGRATIONS[key].extraFields ?? []) delete process.env[f.env];
 }
 
 // ── workspace flags ───────────────────────────────────────────

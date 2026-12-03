@@ -1,0 +1,65 @@
+/** Deterministic Shopee Ads mock: campaign level only, GMV as purchase value. Never touches the network. */
+import { createMockAdsAdapter, type MockBlueprint } from "@/lib/providers/ads-platform/mock-kit";
+
+export const SHOPEE_ADS_BLUEPRINT: MockBlueprint = {
+  platform: "SHOPEE",
+  deepestLevel: "campaign",
+  idBase: 300_000_000,
+  reportsReach: false,
+  campaigns: [
+    {
+      name: "Iklan Produk - Pencarian - Demo",
+      objective: "SHOPEE_MANUAL",
+      subtype: "SHOPEE_PRODUCT",
+      status: "ACTIVE",
+      dailyBudget: 200_000,
+      resultType: "order",
+      cpr: 18_000,
+      ctr: 2.8,
+      cpm: 8_000,
+      valuePerResult: 115_000,
+      adGroups: [],
+    },
+    {
+      name: "Iklan Produk Otomatis - Demo",
+      objective: "SHOPEE_AUTO",
+      subtype: "SHOPEE_PRODUCT",
+      status: "ACTIVE",
+      dailyBudget: 300_000,
+      resultType: "order",
+      cpr: 22_000,
+      ctr: 2.1,
+      cpm: 7_000,
+      valuePerResult: 125_000,
+      adGroups: [],
+    },
+    {
+      name: "Iklan Toko - Demo",
+      objective: "SHOPEE_SHOP",
+      subtype: "SHOPEE_SHOP",
+      status: "ACTIVE",
+      dailyBudget: 100_000,
+      resultType: "order",
+      cpr: 30_000,
+      ctr: 1.5,
+      cpm: 6_000,
+      valuePerResult: 140_000,
+      adGroups: [],
+    },
+    {
+      name: "Iklan Live - Flash Sale - Demo",
+      objective: "SHOPEE_LIVE",
+      subtype: "SHOPEE_LIVE",
+      status: "PAUSED",
+      dailyBudget: 150_000,
+      resultType: "order",
+      cpr: 25_000,
+      ctr: 3.4,
+      cpm: 9_000,
+      valuePerResult: 98_000,
+      adGroups: [],
+    },
+  ],
+};
+
+export const mockShopeeAds = createMockAdsAdapter(SHOPEE_ADS_BLUEPRINT);

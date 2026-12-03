@@ -10,7 +10,7 @@ import { getSessionUser } from "@/lib/rbac";
 import { t } from "@/i18n/id";
 import { tc } from "@/features/clients/strings";
 import { CLIENT_CURRENCIES, CLIENT_TIMEZONES } from "@/features/clients/constants";
-import { projectTypesSchema, wizardHref, type ProjectType } from "@/features/clients/wizard";
+import { adChannelsSchema, projectTypesSchema, wizardHref, type AdChannel, type ProjectType } from "@/features/clients/wizard";
 
 /**
  * Wizard-specific actions. They reuse the same validation shape as the regular
@@ -57,6 +57,7 @@ function emptyToNull(v: string | undefined): string | null {
 export async function wizardCreateClientAction(
   input: WizardProfileInput,
   types: ProjectType[],
+  channels: AdChannel[] = [],
 ): Promise<ActionResult<never>> {
   const user = await getSessionUser();
   if (!user || user.role !== "ADMIN") return fail(t.errors.UNAUTHORIZED, "UNAUTHORIZED");
@@ -100,6 +101,9 @@ export async function wizardCreateClientAction(
 
   revalidatePath("/");
   revalidatePath("/clients");
-  redirect(wizardHref("sumber", { slug: d.slug }));
+  // Ad channels stay in the URL only; step 3 reads them to pick the connection cards.
+  const parsedChannels = adChannelsSchema.safeParse(channels);
+  const adChannels = parsedTypes.data.includes("ADS") && parsedChannels.success ? parsedChannels.data : [];
+  redirect(wizardHref("sumber", { slug: d.slug, channels: adChannels }));
 }
 

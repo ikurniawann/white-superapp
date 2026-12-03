@@ -574,7 +574,7 @@ export const t = {
     subtitle: "Profil, koneksi data, anggota, dan link klien",
     profile: "Profil klien",
     connections: "Koneksi data",
-    connectionsDesc: "Hubungkan Meta (Instagram/Facebook/Ads) dan Google (Search Console/GA4).",
+    connectionsDesc: "Hubungkan Meta, Google, Google Ads, TikTok Ads, dan toko Shopee milik klien.",
     meta: "Meta (Facebook & Instagram)",
     metaDesc: "Akun Instagram Business, Halaman Facebook, dan akun Meta Ads.",
     google: "Google (Search Console & GA4)",

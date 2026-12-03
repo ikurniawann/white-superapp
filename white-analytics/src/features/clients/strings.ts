@@ -58,15 +58,17 @@ export const tc = {
       "Instagram, Facebook, dan TikTok — analitik, kalender konten, penjadwalan & persetujuan post.",
     seoLabel: "SEO",
     seoDesc: "Search Console & GA4, riset kata kunci, rank tracker, backlink, kompetitor, dan audit situs.",
-    adsLabel: "Meta Ads",
-    adsDesc: "Belanja, hasil, biaya per hasil — dari Meta Marketing API atau impor CSV.",
+    adsLabel: "Iklan",
+    adsDesc: "Belanja, hasil, dan biaya per hasil dari Meta Ads, Google Ads, TikTok Ads, atau Shopee Ads. Pilih kanalnya di bawah.",
+    adChannelsLegend: "Kanal iklan",
+    pickOneAdChannel: "Pilih minimal satu kanal iklan.",
     // step 3
     sourcesHint:
       "Hubungkan akun untuk data nyata, atau lewati dulu — dashboard tetap bisa dibuka dengan data demo.",
     noSourceYet: "Belum ada sumber data",
     setupNeededTitle: "Kredensial aplikasi belum diatur",
     setupNeededDesc:
-      "Koneksi nyata butuh App ID Meta / Client ID Google. Sementara itu tombol “Simulasikan” mengisi data demo.",
+      "Koneksi nyata butuh kunci API tiap kanal di Setup awal. Sementara itu tombol “Simulasikan” mengisi data demo.",
     setupOpen: "Buka Setup awal",
     // step 4
     accessHint: "Anggota bisa ditambahkan belakangan. Tautan klien bersifat read-only.",
@@ -124,6 +126,9 @@ export const tc = {
     ga4PropertyId: "ID properti GA4",
     ga4Placeholder: "cth. 3210001 (opsional)",
     adAccountExternalId: "ID akun iklan",
+    adPlatform: "Kanal",
+    adAccountPick: "Akun dari koneksi",
+    adAccountManual: "Ketik ID sendiri",
     adAccountPlaceholder: "act_1234567890",
     adAccountName: "Nama akun",
     addSocial: "Tambah akun",

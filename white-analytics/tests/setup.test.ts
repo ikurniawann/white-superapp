@@ -3,7 +3,11 @@ import {
   DEFAULT_SEO_PRICES,
   EMPTY_META_REVIEW,
   INTEGRATIONS,
+  INTEGRATION_KEYS,
+  SHOPEE_REGION_OPTIONS,
   estimateSeoCost,
+  extraEnvFromMeta,
+  sanitizeExtra,
   isConfiguredPair,
   maskSecret,
   parseMetaReview,
@@ -11,6 +15,7 @@ import {
 } from "@/features/setup/integrations";
 import { SETUP_STEPS, nextSetupStep, prevSetupStep, resolveSetupStep, setupHref } from "@/features/setup/steps";
 import { estimateApifyCost } from "@/features/setup/integrations";
+import { SHOPEE_REGION_KEYS } from "@/lib/providers/shopee-ads/request";
 
 describe("setup wizard — steps", () => {
   it("resolves unknown steps to the first one and links deterministically", () => {
@@ -20,7 +25,10 @@ describe("setup wizard — steps", () => {
     expect(setupHref("meta")).toBe("/setup");
     expect(setupHref("ai")).toBe("/setup?step=ai");
     expect(nextSetupStep("seo-data")).toBe("apify");
-    expect(SETUP_STEPS.length).toBe(6);
+    expect(nextSetupStep("google")).toBe("iklan");
+    expect(nextSetupStep("iklan")).toBe("seo-data");
+    expect(resolveSetupStep("iklan")).toBe("iklan");
+    expect(SETUP_STEPS.length).toBe(7);
     expect(nextSetupStep("selesai")).toBeNull();
     expect(prevSetupStep("meta")).toBeNull();
     expect(SETUP_STEPS.at(-1)).toBe("selesai");
@@ -37,6 +45,38 @@ describe("integrations — configured & masking", () => {
   it("masks secrets without leaking the middle", () => {
     expect(maskSecret("short")).toBe("••••");
     expect(maskSecret("sk-or-v1-abcdefghijklmnop")).toBe("sk-o••••mnop");
+  });
+});
+
+describe("integrations — ad channels", () => {
+  it("uses the same env names as the Go registry", () => {
+    expect(INTEGRATION_KEYS).toEqual(expect.arrayContaining(["GOOGLE_ADS", "TIKTOK_ADS", "SHOPEE", "TIKTOK"]));
+    expect(INTEGRATIONS.GOOGLE_ADS).toMatchObject({ publicEnv: "GOOGLE_ADS_LOGIN_CUSTOMER_ID", secretEnv: "GOOGLE_ADS_DEVELOPER_TOKEN", publicRequired: false });
+    expect(INTEGRATIONS.TIKTOK_ADS).toMatchObject({ publicEnv: "TIKTOK_ADS_APP_ID", secretEnv: "TIKTOK_ADS_APP_SECRET", publicRequired: true });
+    expect(INTEGRATIONS.SHOPEE).toMatchObject({ publicEnv: "SHOPEE_PARTNER_ID", secretEnv: "SHOPEE_PARTNER_KEY", publicRequired: true });
+    expect(INTEGRATIONS.TIKTOK).toMatchObject({ publicEnv: "TIKTOK_CLIENT_KEY", secretEnv: "TIKTOK_CLIENT_SECRET", publicRequired: true });
+  });
+
+  it("Google Ads is configured by the developer token alone", () => {
+    expect(isConfiguredPair(INTEGRATIONS.GOOGLE_ADS, null, "dev-token")).toBe(true);
+    expect(isConfiguredPair(INTEGRATIONS.SHOPEE, null, "key")).toBe(false);
+  });
+
+  it("keeps only declared extra fields with allowed values", () => {
+    expect(sanitizeExtra(INTEGRATIONS.SHOPEE, { region: "br", junk: "x" })).toEqual({ region: "br" });
+    expect(sanitizeExtra(INTEGRATIONS.SHOPEE, { region: "mars" })).toBeNull();
+    expect(sanitizeExtra(INTEGRATIONS.META, { region: "br" })).toBeNull();
+    expect(sanitizeExtra(INTEGRATIONS.SHOPEE, undefined)).toBeNull();
+  });
+
+  it("copies stored extras into env names", () => {
+    expect(extraEnvFromMeta(INTEGRATIONS.SHOPEE, { region: "cn", other: 1 })).toEqual({ SHOPEE_REGION: "cn" });
+    expect(extraEnvFromMeta(INTEGRATIONS.SHOPEE, { region: "mars" })).toEqual({});
+    expect(extraEnvFromMeta(INTEGRATIONS.META, { region: "cn" })).toEqual({});
+  });
+
+  it("offers exactly the Shopee regions the adapter knows", () => {
+    expect([...SHOPEE_REGION_OPTIONS].sort()).toEqual([...SHOPEE_REGION_KEYS].sort());
   });
 });
 

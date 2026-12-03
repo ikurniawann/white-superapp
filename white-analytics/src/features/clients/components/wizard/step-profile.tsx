@@ -11,12 +11,12 @@ import {
   type FieldErrors,
 } from "@/features/clients/components/client-fields";
 import { wizardCreateClientAction, type WizardProfileInput } from "@/features/clients/wizard-actions";
-import { websiteRequiredFor, type ProjectType } from "@/features/clients/wizard";
+import { websiteRequiredFor, type AdChannel, type ProjectType } from "@/features/clients/wizard";
 import { slugify } from "@/lib/format";
 import { tc } from "@/features/clients/strings";
 
 /** Step 2 — creates the client with the chosen types, then jumps to sources. */
-export function StepProfile({ types }: { types: ProjectType[] }) {
+export function StepProfile({ types, channels }: { types: ProjectType[]; channels: AdChannel[] }) {
   const websiteRequired = websiteRequiredFor(types);
   const [values, setValues] = React.useState<ClientFormValues>(emptyClientForm);
   const [errors, setErrors] = React.useState<FieldErrors>();
@@ -48,7 +48,7 @@ export function StepProfile({ types }: { types: ProjectType[] }) {
         currency: values.currency as WizardProfileInput["currency"],
         timezone: values.timezone as WizardProfileInput["timezone"],
       };
-      const res = await wizardCreateClientAction(payload, types);
+      const res = await wizardCreateClientAction(payload, types, channels);
       if (res && !res.ok) {
         setErrors(res.fieldErrors);
         setFormError(res.fieldErrors ? undefined : res.error);
@@ -78,6 +78,7 @@ export function StepProfile({ types }: { types: ProjectType[] }) {
       <WizardNav
         back="jenis"
         types={types}
+        channels={channels}
         submit={
           <Button
             type="submit"

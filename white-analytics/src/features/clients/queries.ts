@@ -3,7 +3,9 @@ import { cache } from "react";
 import { db } from "@/lib/db";
 import { addDays, type DateRange } from "@/lib/dates";
 import { computeDelta, type Delta } from "@/lib/metrics";
-import type { ConnectionProvider } from "@/generated/prisma/client";
+import type { AdPlatform, ConnectionProvider } from "@/generated/prisma/client";
+import type { AdConnectionAccount } from "@/lib/providers/ads-platform/connection-meta";
+import { adAccountOptionsFrom } from "@/features/clients/connection-providers";
 import { requireUser } from "@/lib/rbac";
 
 // ── Portfolio ────────────────────────────────────────────────
@@ -156,7 +158,9 @@ export type SettingsData = {
   connections: SettingsConnection[];
   socialAccounts: { id: string; platform: string; username: string; displayName: string }[];
   seoProperties: { id: string; siteUrl: string; ga4PropertyId: string | null }[];
-  adAccounts: { id: string; externalId: string; name: string; currency: string }[];
+  adAccounts: { id: string; platform: AdPlatform; externalId: string; name: string; currency: string }[];
+  /** ad accounts the client's connections can reach, per platform (account picker); empty = type the id */
+  adAccountOptions: Record<AdPlatform, AdConnectionAccount[]>;
   members: { userId: string; role: "MANAGER" | "VIEWER"; name: string; email: string; isActive: boolean; createdAt: string }[];
 };
 
@@ -165,7 +169,7 @@ export const getClientSettings = cache(async (clientId: string): Promise<Setting
     db.connection.findMany({
       where: { clientId },
       orderBy: { createdAt: "asc" },
-      select: { id: true, provider: true, accountId: true, displayName: true, expiresAt: true, scopes: true, createdAt: true },
+      select: { id: true, provider: true, accountId: true, displayName: true, expiresAt: true, scopes: true, createdAt: true, meta: true },
     }),
     db.socialAccount.findMany({
       where: { clientId, isCompetitor: false },
@@ -179,8 +183,8 @@ export const getClientSettings = cache(async (clientId: string): Promise<Setting
     }),
     db.adAccount.findMany({
       where: { clientId },
-      orderBy: { name: "asc" },
-      select: { id: true, externalId: true, name: true, currency: true },
+      orderBy: [{ platform: "asc" }, { name: "asc" }],
+      select: { id: true, platform: true, externalId: true, name: true, currency: true },
     }),
     db.clientMember.findMany({
       where: { clientId },
@@ -201,6 +205,7 @@ export const getClientSettings = cache(async (clientId: string): Promise<Setting
     socialAccounts,
     seoProperties,
     adAccounts,
+    adAccountOptions: adAccountOptionsFrom(connections),
     members: members.map((m) => ({
       userId: m.userId,
       role: m.role,
@@ -220,3 +225,4 @@ export const listUserOptions = cache(async (): Promise<{ id: string; name: strin
     select: { id: true, name: true, email: true },
   });
 });
+

@@ -95,3 +95,14 @@ describe("in-app guide", () => {
     expect(guideHref("ads")).toBe("/panduan#ads");
   });
 });
+
+describe("guide — ad channels", () => {
+  it("explains the three new ad integrations in the setup section", () => {
+    const section = getGuideSection("integrasi");
+    const terms = section!.blocks.flatMap((b) => (b.kind === "defs" ? b.items.map((i) => i.term) : []));
+    expect(terms.some((t) => t.startsWith("Google Ads"))).toBe(true);
+    expect(terms.some((t) => t.startsWith("TikTok Ads"))).toBe(true);
+    expect(terms.some((t) => t.startsWith("Shopee Ads"))).toBe(true);
+    expect(guideSectionForPath("/setup?step=iklan")).toBe("integrasi");
+  });
+});

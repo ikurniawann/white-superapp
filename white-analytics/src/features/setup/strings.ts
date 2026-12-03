@@ -65,6 +65,34 @@ export const ts = {
   googleWhere: "Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client (Web). Aktifkan Search Console API dan Google Analytics Data API.",
   googleRedirectHint: "Tambahkan ke Authorized redirect URIs pada OAuth client.",
 
+  // Iklan (Google Ads, TikTok Ads, Shopee Ads)
+  googleAdsTitle: "Google Ads",
+  googleAdsDesc:
+    "Developer token dari akun manajer (MCC) agency. Login klien memakai OAuth client Google dari langkah sebelumnya.",
+  googleAdsToken: "Developer token",
+  googleAdsLogin: "Login customer ID (akun MCC)",
+  googleAdsWhere:
+    "Google Ads → Tools → API Center. Token baru berstatus Test Account; ajukan Basic Access agar bisa membaca akun klien.",
+  googleAdsRedirectHint:
+    "Tambahkan ke Authorized redirect URIs pada OAuth client Google yang sama dengan langkah Google.",
+  tiktokAdsTitle: "TikTok Ads",
+  tiktokAdsDesc: "Aplikasi TikTok for Business (Marketing API), termasuk campaign GMV Max untuk TikTok Shop dan Tokopedia.",
+  tiktokAdsAppId: "App ID",
+  tiktokAdsSecret: "Secret",
+  tiktokAdsWhere: "business-api.tiktok.com → My Apps → aplikasi Anda → Basic Information. Aplikasi baru perlu disetujui TikTok.",
+  tiktokAdsRedirectHint: "Isi sebagai Advertiser redirect URL di pengaturan aplikasi TikTok.",
+  shopeeTitle: "Shopee Ads",
+  shopeeDesc: "Aplikasi Shopee Open Platform untuk membaca iklan toko klien. Data Shopee hanya sampai level campaign.",
+  shopeePartnerId: "Partner ID",
+  shopeePartnerKey: "Partner key",
+  shopeeRegion: "Region API",
+  shopeeWhere: "open.shopee.com → App Management → aplikasi Anda. Pakai Live Partner ID dan key, bukan Test, setelah aplikasi disetujui.",
+  shopeeRedirectHint: "Daftarkan domain ini sebagai Redirect URL Domain di aplikasi Shopee.",
+  notVerifiable: "Kunci ini belum bisa diuji dari sini.",
+  labelGoogleAds: "Google Ads",
+  labelTiktokAds: "TikTok Ads",
+  labelShopee: "Shopee Ads",
+
   // DataForSEO
   dfsLogin: "Login (email akun)",
   dfsPassword: "API password",

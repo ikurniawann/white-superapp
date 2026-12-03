@@ -14,10 +14,19 @@ const (
 	KeyDataForSeo IntegrationKey = "DATAFORSEO"
 	KeyApify      IntegrationKey = "APIFY"
 	KeyOpenRouter IntegrationKey = "OPENROUTER"
+	// Ad platforms: Google Ads reuses the Google OAuth client and adds a
+	// developer token; TikTok Ads (Marketing API) and Shopee (Open Platform)
+	// are their own apps.
+	KeyGoogleAds IntegrationKey = "GOOGLE_ADS"
+	KeyTikTokAds IntegrationKey = "TIKTOK_ADS"
+	KeyShopee    IntegrationKey = "SHOPEE"
+	// KeyTikTok is the Login Kit + Content Posting app (auto-posting), a
+	// different app from TikTok Ads.
+	KeyTikTok IntegrationKey = "TIKTOK"
 )
 
 // IntegrationKeys is the wizard order.
-var IntegrationKeys = []IntegrationKey{KeyMeta, KeyGoogle, KeyDataForSeo, KeyApify, KeyOpenRouter}
+var IntegrationKeys = []IntegrationKey{KeyMeta, KeyGoogle, KeyDataForSeo, KeyApify, KeyOpenRouter, KeyGoogleAds, KeyTikTokAds, KeyShopee, KeyTikTok}
 
 type IntegrationDef struct {
 	Key IntegrationKey
@@ -36,6 +45,11 @@ var Integrations = map[IntegrationKey]IntegrationDef{
 	KeyDataForSeo: {Key: KeyDataForSeo, PublicEnv: "DATAFORSEO_LOGIN", SecretEnv: "DATAFORSEO_PASSWORD", PublicRequired: true},
 	KeyApify:      {Key: KeyApify, PublicEnv: "APIFY_ACTORS", SecretEnv: "APIFY_TOKEN", PublicRequired: false},
 	KeyOpenRouter: {Key: KeyOpenRouter, PublicEnv: "OPENROUTER_MODEL", SecretEnv: "OPENROUTER_API_KEY", PublicRequired: false},
+	// The login customer id is only needed when calling through a manager account.
+	KeyGoogleAds: {Key: KeyGoogleAds, PublicEnv: "GOOGLE_ADS_LOGIN_CUSTOMER_ID", SecretEnv: "GOOGLE_ADS_DEVELOPER_TOKEN", PublicRequired: false},
+	KeyTikTokAds: {Key: KeyTikTokAds, PublicEnv: "TIKTOK_ADS_APP_ID", SecretEnv: "TIKTOK_ADS_APP_SECRET", PublicRequired: true},
+	KeyShopee:    {Key: KeyShopee, PublicEnv: "SHOPEE_PARTNER_ID", SecretEnv: "SHOPEE_PARTNER_KEY", PublicRequired: true},
+	KeyTikTok:    {Key: KeyTikTok, PublicEnv: "TIKTOK_CLIENT_KEY", SecretEnv: "TIKTOK_CLIENT_SECRET", PublicRequired: true},
 }
 
 func (k IntegrationKey) Valid() bool {

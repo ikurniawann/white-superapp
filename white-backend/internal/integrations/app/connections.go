@@ -133,11 +133,25 @@ func (s *Connections) Simulate(ctx context.Context, userID, clientID string, pro
 	}, false)
 }
 
+// Scopes the Next.js app requests for the providers it connects.
+var (
+	googleAdsScopes = []string{"https://www.googleapis.com/auth/adwords"}
+	tiktokScopes    = []string{"user.info.basic", "video.publish", "video.upload"}
+)
+
 func scopesFor(p domain.Provider) []string {
-	if p == domain.ProviderMeta {
+	switch p {
+	case domain.ProviderMeta:
 		return append([]string(nil), meta.Scopes...)
+	case domain.ProviderGoogle:
+		return append([]string(nil), google.Scopes...)
+	case domain.ProviderGoogleAds:
+		return append([]string(nil), googleAdsScopes...)
+	case domain.ProviderTikTok:
+		return append([]string(nil), tiktokScopes...)
 	}
-	return append([]string(nil), google.Scopes...)
+	// TikTok Ads and Shopee grant permissions per app, not per scope.
+	return []string{}
 }
 
 // ─── OAuth ───────────────────────────────────────────────────
@@ -165,7 +179,7 @@ func callbackURL(base string, p domain.Provider) string {
 }
 
 func (s *Connections) StartOAuth(ctx context.Context, userID, clientID string, provider domain.Provider, appBaseURL string) (*OAuthStart, error) {
-	if !provider.Valid() {
+	if !provider.OAuthHere() {
 		return nil, apperr.New(apperr.Validation, "")
 	}
 	acc, err := s.manage(ctx, userID, clientID, "")
@@ -216,7 +230,7 @@ type OAuthResult struct {
 func (s *Connections) CompleteOAuth(ctx context.Context, in CompleteOAuthInput) (*OAuthResult, error) {
 	base := s.baseURL(in.AppBaseURL)
 	missing := &OAuthResult{RedirectURL: base + "/clients?missing=1"}
-	if !in.Provider.Valid() {
+	if !in.Provider.OAuthHere() {
 		return missing, nil
 	}
 	st := domain.VerifyOAuthState(in.State, s.d.StateSecret, s.d.Clock.Now())

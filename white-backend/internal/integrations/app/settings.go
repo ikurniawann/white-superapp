@@ -21,6 +21,8 @@ const (
 	msgMetaAppID      = "App ID"
 	msgGoogleClientID = "Client ID"
 	msgDfsLogin       = "Login (email akun)"
+	// Shown when this service has no check for the key.
+	msgVerifyUnavailable = "Verifikasi otomatis belum tersedia untuk integrasi ini. Cek dari halaman Setup."
 )
 
 // ProviderVerifier runs the one-call credential checks (adapter/providers/verify).
@@ -193,8 +195,11 @@ func (s *Settings) runVerify(ctx context.Context, key domain.IntegrationKey, c d
 		return needPublic(msgDfsLogin, func() domain.VerifyResult { return s.verifier.DataForSeo(ctx, c.PublicID, c.Secret) })
 	case domain.KeyApify:
 		return s.verifier.Apify(ctx, c.Secret)
-	default:
+	case domain.KeyOpenRouter:
 		return s.verifier.OpenRouter(ctx, c.Secret)
+	default:
+		// Ad platforms and TikTok posting are verified by the Next.js setup.
+		return domain.VerifyResult{Message: msgVerifyUnavailable}
 	}
 }
 

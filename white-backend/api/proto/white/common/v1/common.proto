@@ -79,6 +79,12 @@ enum ConnectionProvider {
   CONNECTION_PROVIDER_UNSPECIFIED = 0;
   META = 1;
   GOOGLE = 2;
+  GOOGLE_ADS = 3;
+  TIKTOK_ADS = 4;
+  SHOPEE = 5;
+  // TikTok Login Kit / Content Posting app; stored as "TIKTOK". Proto enum
+  // values share the package scope and SocialPlatform already has TIKTOK.
+  TIKTOK_POSTING = 6;
 }
 
 enum JobStatus {

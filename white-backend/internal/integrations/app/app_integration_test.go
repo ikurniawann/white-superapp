@@ -171,7 +171,7 @@ func TestIntegrationCredentialRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(ov.Statuses) != 5 || ov.Statuses[1].Key != domain.KeyGoogle || ov.Statuses[1].Source != domain.SourceEnv || *ov.Statuses[1].SecretMasked != "env-••••alue" {
+	if len(ov.Statuses) != 9 || ov.Statuses[8].Key != domain.KeyTikTok || ov.Statuses[8].Configured || ov.Statuses[1].Key != domain.KeyGoogle || ov.Statuses[1].Source != domain.SourceEnv || *ov.Statuses[1].SecretMasked != "env-••••alue" {
 		t.Fatalf("%+v", ov.Statuses[1])
 	}
 	if ov.Statuses[0].Source != domain.SourceNone || ov.Statuses[0].Configured {
@@ -286,7 +286,7 @@ func TestIntegrationSimulateListDisconnect(t *testing.T) {
 	code(t, err, apperr.Unauthorized)
 	_, err = f.conns.Simulate(ctx, adminID, "nope", domain.ProviderMeta)
 	code(t, err, apperr.Unauthorized)
-	_, err = f.conns.Simulate(ctx, adminID, clientID, "TIKTOK")
+	_, err = f.conns.Simulate(ctx, adminID, clientID, "LINKEDIN")
 	code(t, err, apperr.Validation)
 
 	c, err := f.conns.Simulate(ctx, adminID, clientID, domain.ProviderMeta)
@@ -304,6 +304,26 @@ func TestIntegrationSimulateListDisconnect(t *testing.T) {
 		t.Fatalf("simulate must upsert on the same row: %v %v", again, err)
 	}
 	if _, err := f.conns.Simulate(ctx, adminID, clientID, domain.ProviderGoogle); err != nil {
+		t.Fatal(err)
+	}
+
+	// The providers added after the Prisma import use the new enum values.
+	tk, err := f.conns.Simulate(ctx, adminID, clientID, domain.ProviderTikTok)
+	if err != nil || tk.Provider != domain.ProviderTikTok || tk.AccountID != "demo-tiktok" || len(tk.Scopes) != 3 {
+		t.Fatalf("%+v %v", tk, err)
+	}
+	if sh, err := f.conns.Simulate(ctx, adminID, clientID, domain.ProviderShopee); err != nil || sh.AccountID != "demo-shopee" || len(sh.Scopes) != 0 {
+		t.Fatalf("%+v %v", sh, err)
+	}
+	// Their OAuth runs in the Next.js app, not here.
+	_, err = f.conns.StartOAuth(ctx, adminID, clientID, domain.ProviderTikTok, "")
+	code(t, err, apperr.Validation)
+	if err := f.conns.Disconnect(ctx, adminID, clientID, tk.ID); err != nil {
+		t.Fatal(err)
+	}
+	if found, _ := f.conns.Find(ctx, clientID, domain.ProviderShopee); found == nil {
+		t.Fatal("shopee connection missing")
+	} else if err := f.conns.Disconnect(ctx, adminID, clientID, found.ID); err != nil {
 		t.Fatal(err)
 	}
 

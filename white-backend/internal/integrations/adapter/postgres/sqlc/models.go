@@ -13,8 +13,12 @@ import (
 type IntegrationsConnectionProvider string
 
 const (
-	IntegrationsConnectionProviderMETA   IntegrationsConnectionProvider = "META"
-	IntegrationsConnectionProviderGOOGLE IntegrationsConnectionProvider = "GOOGLE"
+	IntegrationsConnectionProviderMETA      IntegrationsConnectionProvider = "META"
+	IntegrationsConnectionProviderGOOGLE    IntegrationsConnectionProvider = "GOOGLE"
+	IntegrationsConnectionProviderGOOGLEADS IntegrationsConnectionProvider = "GOOGLE_ADS"
+	IntegrationsConnectionProviderTIKTOKADS IntegrationsConnectionProvider = "TIKTOK_ADS"
+	IntegrationsConnectionProviderSHOPEE    IntegrationsConnectionProvider = "SHOPEE"
+	IntegrationsConnectionProviderTIKTOK    IntegrationsConnectionProvider = "TIKTOK"
 )
 
 func (e *IntegrationsConnectionProvider) Scan(src interface{}) error {
@@ -55,7 +59,11 @@ func (ns NullIntegrationsConnectionProvider) Value() (driver.Value, error) {
 func (e IntegrationsConnectionProvider) Valid() bool {
 	switch e {
 	case IntegrationsConnectionProviderMETA,
-		IntegrationsConnectionProviderGOOGLE:
+		IntegrationsConnectionProviderGOOGLE,
+		IntegrationsConnectionProviderGOOGLEADS,
+		IntegrationsConnectionProviderTIKTOKADS,
+		IntegrationsConnectionProviderSHOPEE,
+		IntegrationsConnectionProviderTIKTOK:
 		return true
 	}
 	return false

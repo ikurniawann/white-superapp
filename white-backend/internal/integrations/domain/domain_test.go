@@ -92,6 +92,62 @@ func TestIsConfiguredPair(t *testing.T) {
 	}
 }
 
+func TestRegistryNewProviders(t *testing.T) {
+	cases := []struct {
+		key            IntegrationKey
+		public, secret string
+		publicRequired bool
+	}{
+		{KeyGoogleAds, "GOOGLE_ADS_LOGIN_CUSTOMER_ID", "GOOGLE_ADS_DEVELOPER_TOKEN", false},
+		{KeyTikTokAds, "TIKTOK_ADS_APP_ID", "TIKTOK_ADS_APP_SECRET", true},
+		{KeyShopee, "SHOPEE_PARTNER_ID", "SHOPEE_PARTNER_KEY", true},
+		{KeyTikTok, "TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET", true},
+	}
+	for _, tc := range cases {
+		def, ok := Integrations[tc.key]
+		if !ok || !tc.key.Valid() || def.Key != tc.key || def.PublicEnv != tc.public || def.SecretEnv != tc.secret || def.PublicRequired != tc.publicRequired {
+			t.Errorf("%s: %+v", tc.key, def)
+		}
+	}
+	if len(IntegrationKeys) != len(Integrations) {
+		t.Fatalf("wizard order %d keys, registry %d", len(IntegrationKeys), len(Integrations))
+	}
+	// Google Ads works without a login customer id.
+	if !IsConfiguredPair(Integrations[KeyGoogleAds], "", "dev-token") || IsConfiguredPair(Integrations[KeyTikTok], "", "sec") {
+		t.Fatal("pair rule for new keys")
+	}
+	env := func(k string) string {
+		return map[string]string{"TIKTOK_CLIENT_KEY": "ck", "TIKTOK_CLIENT_SECRET": "cs"}[k]
+	}
+	if st, creds := Resolve(Integrations[KeyTikTok], nil, "", env); !st.Configured || creds.PublicID != "ck" || creds.Secret != "cs" {
+		t.Fatalf("tiktok env: %+v %+v", st, creds)
+	}
+}
+
+func TestProviders(t *testing.T) {
+	cases := []struct {
+		p         Provider
+		slug      string
+		key       IntegrationKey
+		oauthHere bool
+	}{
+		{ProviderMeta, "meta", KeyMeta, true},
+		{ProviderGoogle, "google", KeyGoogle, true},
+		{ProviderGoogleAds, "google-ads", KeyGoogleAds, false},
+		{ProviderTikTokAds, "tiktok-ads", KeyTikTokAds, false},
+		{ProviderShopee, "shopee", KeyShopee, false},
+		{ProviderTikTok, "tiktok", KeyTikTok, false},
+	}
+	for _, tc := range cases {
+		if !tc.p.Valid() || tc.p.Slug() != tc.slug || tc.p.IntegrationKey() != tc.key || tc.p.OAuthHere() != tc.oauthHere {
+			t.Errorf("%s: slug=%q key=%q oauth=%v", tc.p, tc.p.Slug(), tc.p.IntegrationKey(), tc.p.OAuthHere())
+		}
+	}
+	if Provider("LINKEDIN").Valid() || Provider("LINKEDIN").OAuthHere() {
+		t.Fatal("unknown provider accepted")
+	}
+}
+
 func TestResolveDBWinsOverEnv(t *testing.T) {
 	env := func(k string) string {
 		return map[string]string{"META_APP_ID": "env-id", "META_APP_SECRET": "env-secret"}[k]

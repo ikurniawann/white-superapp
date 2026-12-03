@@ -35,6 +35,14 @@ const (
 	IntegrationKey_DATAFORSEO                  IntegrationKey = 3
 	IntegrationKey_APIFY                       IntegrationKey = 4
 	IntegrationKey_OPENROUTER                  IntegrationKey = 5
+	// Env: GOOGLE_ADS_DEVELOPER_TOKEN (secret), GOOGLE_ADS_LOGIN_CUSTOMER_ID (optional).
+	IntegrationKey_GOOGLE_ADS IntegrationKey = 6
+	// Env: TIKTOK_ADS_APP_ID, TIKTOK_ADS_APP_SECRET.
+	IntegrationKey_TIKTOK_ADS IntegrationKey = 7
+	// Env: SHOPEE_PARTNER_ID, SHOPEE_PARTNER_KEY.
+	IntegrationKey_SHOPEE IntegrationKey = 8
+	// Content Posting app. Env: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET.
+	IntegrationKey_TIKTOK IntegrationKey = 9
 )
 
 // Enum value maps for IntegrationKey.
@@ -46,6 +54,10 @@ var (
 		3: "DATAFORSEO",
 		4: "APIFY",
 		5: "OPENROUTER",
+		6: "GOOGLE_ADS",
+		7: "TIKTOK_ADS",
+		8: "SHOPEE",
+		9: "TIKTOK",
 	}
 	IntegrationKey_value = map[string]int32{
 		"INTEGRATION_KEY_UNSPECIFIED": 0,
@@ -54,6 +66,10 @@ var (
 		"DATAFORSEO":                  3,
 		"APIFY":                       4,
 		"OPENROUTER":                  5,
+		"GOOGLE_ADS":                  6,
+		"TIKTOK_ADS":                  7,
+		"SHOPEE":                      8,
+		"TIKTOK":                      9,
 	}
 )
 
@@ -1943,7 +1959,7 @@ const file_white_integrations_v1_integrations_proto_rawDesc = "" +
 	"configured\x18\x02 \x01(\bR\n" +
 	"configured\x12\x1b\n" +
 	"\tpublic_id\x18\x03 \x01(\tR\bpublicId\x12\x16\n" +
-	"\x06secret\x18\x04 \x01(\tR\x06secret*r\n" +
+	"\x06secret\x18\x04 \x01(\tR\x06secret*\xaa\x01\n" +
 	"\x0eIntegrationKey\x12\x1f\n" +
 	"\x1bINTEGRATION_KEY_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04META\x10\x01\x12\n" +
@@ -1953,7 +1969,15 @@ const file_white_integrations_v1_integrations_proto_rawDesc = "" +
 	"DATAFORSEO\x10\x03\x12\t\n" +
 	"\x05APIFY\x10\x04\x12\x0e\n" +
 	"\n" +
-	"OPENROUTER\x10\x052\x95\b\n" +
+	"OPENROUTER\x10\x05\x12\x0e\n" +
+	"\n" +
+	"GOOGLE_ADS\x10\x06\x12\x0e\n" +
+	"\n" +
+	"TIKTOK_ADS\x10\a\x12\n" +
+	"\n" +
+	"\x06SHOPEE\x10\b\x12\n" +
+	"\n" +
+	"\x06TIKTOK\x10\t2\x95\b\n" +
 	"\x11ConnectionService\x12\x9d\x01\n" +
 	"\x0fListConnections\x12-.white.integrations.v1.ListConnectionsRequest\x1a..white.integrations.v1.ListConnectionsResponse\"+\x82\xd3\xe4\x93\x02%\x12#/v1/clients/{client_id}/connections\x12\x9f\x01\n" +
 	"\x14DisconnectConnection\x122.white.integrations.v1.DisconnectConnectionRequest\x1a\x16.google.protobuf.Empty\";\x82\xd3\xe4\x93\x025*3/v1/clients/{client_id}/connections/{connection_id}\x12\xa2\x01\n" +

@@ -11,27 +11,43 @@ import (
 type Provider string
 
 const (
-	ProviderMeta   Provider = "META"
-	ProviderGoogle Provider = "GOOGLE"
+	ProviderMeta      Provider = "META"
+	ProviderGoogle    Provider = "GOOGLE"
+	ProviderGoogleAds Provider = "GOOGLE_ADS"
+	ProviderTikTokAds Provider = "TIKTOK_ADS"
+	ProviderShopee    Provider = "SHOPEE"
+	// ProviderTikTok is a creator account connected through Login Kit for
+	// the Content Posting API.
+	ProviderTikTok Provider = "TIKTOK"
 )
 
-func (p Provider) Valid() bool { return p == ProviderMeta || p == ProviderGoogle }
+// providerInfo: URL slug and the credential pair the provider app needs.
+var providerInfo = map[Provider]struct {
+	slug string
+	key  IntegrationKey
+}{
+	ProviderMeta:      {"meta", KeyMeta},
+	ProviderGoogle:    {"google", KeyGoogle},
+	ProviderGoogleAds: {"google-ads", KeyGoogleAds},
+	ProviderTikTokAds: {"tiktok-ads", KeyTikTokAds},
+	ProviderShopee:    {"shopee", KeyShopee},
+	ProviderTikTok:    {"tiktok", KeyTikTok},
+}
+
+func (p Provider) Valid() bool {
+	_, ok := providerInfo[p]
+	return ok
+}
+
+// OAuthHere is true for providers whose OAuth flow this service runs. The
+// others are connected by the Next.js app.
+func (p Provider) OAuthHere() bool { return p == ProviderMeta || p == ProviderGoogle }
 
 // Slug is the lowercase name used in URLs and the `?provider=` query.
-func (p Provider) Slug() string {
-	if p == ProviderMeta {
-		return "meta"
-	}
-	return "google"
-}
+func (p Provider) Slug() string { return providerInfo[p].slug }
 
 // IntegrationKey is the credential pair the provider app needs.
-func (p Provider) IntegrationKey() IntegrationKey {
-	if p == ProviderMeta {
-		return KeyMeta
-	}
-	return KeyGoogle
-}
+func (p Provider) IntegrationKey() IntegrationKey { return providerInfo[p].key }
 
 type Connection struct {
 	ID              string

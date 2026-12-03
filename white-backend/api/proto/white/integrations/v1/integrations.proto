@@ -169,6 +169,14 @@ enum IntegrationKey {
   DATAFORSEO = 3;
   APIFY = 4;
   OPENROUTER = 5;
+  // Env: GOOGLE_ADS_DEVELOPER_TOKEN (secret), GOOGLE_ADS_LOGIN_CUSTOMER_ID (optional).
+  GOOGLE_ADS = 6;
+  // Env: TIKTOK_ADS_APP_ID, TIKTOK_ADS_APP_SECRET.
+  TIKTOK_ADS = 7;
+  // Env: SHOPEE_PARTNER_ID, SHOPEE_PARTNER_KEY.
+  SHOPEE = 8;
+  // Content Posting app. Env: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET.
+  TIKTOK = 9;
 }
 
 message IntegrationStatus {

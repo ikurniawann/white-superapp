@@ -14091,7 +14091,11 @@
               "GOOGLE",
               "DATAFORSEO",
               "APIFY",
-              "OPENROUTER"
+              "OPENROUTER",
+              "GOOGLE_ADS",
+              "TIKTOK_ADS",
+              "SHOPEE",
+              "TIKTOK"
             ]
           }
         ],
@@ -14121,7 +14125,11 @@
               "GOOGLE",
               "DATAFORSEO",
               "APIFY",
-              "OPENROUTER"
+              "OPENROUTER",
+              "GOOGLE_ADS",
+              "TIKTOK_ADS",
+              "SHOPEE",
+              "TIKTOK"
             ]
           },
           {
@@ -30508,9 +30516,14 @@
       "enum": [
         "CONNECTION_PROVIDER_UNSPECIFIED",
         "META",
-        "GOOGLE"
+        "GOOGLE",
+        "GOOGLE_ADS",
+        "TIKTOK_ADS",
+        "SHOPEE",
+        "TIKTOK_POSTING"
       ],
-      "default": "CONNECTION_PROVIDER_UNSPECIFIED"
+      "default": "CONNECTION_PROVIDER_UNSPECIFIED",
+      "description": " - TIKTOK_POSTING: TikTok Login Kit / Content Posting app; stored as \"TIKTOK\". Proto enum\nvalues share the package scope and SocialPlatform already has TIKTOK."
     },
     "v1Contact": {
       "type": "object",
@@ -37428,9 +37441,14 @@
         "GOOGLE",
         "DATAFORSEO",
         "APIFY",
-        "OPENROUTER"
+        "OPENROUTER",
+        "GOOGLE_ADS",
+        "TIKTOK_ADS",
+        "SHOPEE",
+        "TIKTOK"
       ],
-      "default": "INTEGRATION_KEY_UNSPECIFIED"
+      "default": "INTEGRATION_KEY_UNSPECIFIED",
+      "description": " - GOOGLE_ADS: Env: GOOGLE_ADS_DEVELOPER_TOKEN (secret), GOOGLE_ADS_LOGIN_CUSTOMER_ID (optional).\n - TIKTOK_ADS: Env: TIKTOK_ADS_APP_ID, TIKTOK_ADS_APP_SECRET.\n - SHOPEE: Env: SHOPEE_PARTNER_ID, SHOPEE_PARTNER_KEY.\n - TIKTOK: Content Posting app. Env: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET."
     },
     "v1IntegrationStatus": {
       "type": "object",

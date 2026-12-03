@@ -131,6 +131,12 @@ const (
 	ConnectionProvider_CONNECTION_PROVIDER_UNSPECIFIED ConnectionProvider = 0
 	ConnectionProvider_META                            ConnectionProvider = 1
 	ConnectionProvider_GOOGLE                          ConnectionProvider = 2
+	ConnectionProvider_GOOGLE_ADS                      ConnectionProvider = 3
+	ConnectionProvider_TIKTOK_ADS                      ConnectionProvider = 4
+	ConnectionProvider_SHOPEE                          ConnectionProvider = 5
+	// TikTok Login Kit / Content Posting app; stored as "TIKTOK". Proto enum
+	// values share the package scope and SocialPlatform already has TIKTOK.
+	ConnectionProvider_TIKTOK_POSTING ConnectionProvider = 6
 )
 
 // Enum value maps for ConnectionProvider.
@@ -139,11 +145,19 @@ var (
 		0: "CONNECTION_PROVIDER_UNSPECIFIED",
 		1: "META",
 		2: "GOOGLE",
+		3: "GOOGLE_ADS",
+		4: "TIKTOK_ADS",
+		5: "SHOPEE",
+		6: "TIKTOK_POSTING",
 	}
 	ConnectionProvider_value = map[string]int32{
 		"CONNECTION_PROVIDER_UNSPECIFIED": 0,
 		"META":                            1,
 		"GOOGLE":                          2,
+		"GOOGLE_ADS":                      3,
+		"TIKTOK_ADS":                      4,
+		"SHOPEE":                          5,
+		"TIKTOK_POSTING":                  6,
 	}
 )
 
@@ -823,12 +837,19 @@ const file_white_common_v1_common_proto_rawDesc = "" +
 	"\tINSTAGRAM\x10\x01\x12\f\n" +
 	"\bFACEBOOK\x10\x02\x12\n" +
 	"\n" +
-	"\x06TIKTOK\x10\x03*O\n" +
+	"\x06TIKTOK\x10\x03*\x8f\x01\n" +
 	"\x12ConnectionProvider\x12#\n" +
 	"\x1fCONNECTION_PROVIDER_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04META\x10\x01\x12\n" +
 	"\n" +
-	"\x06GOOGLE\x10\x02*Z\n" +
+	"\x06GOOGLE\x10\x02\x12\x0e\n" +
+	"\n" +
+	"GOOGLE_ADS\x10\x03\x12\x0e\n" +
+	"\n" +
+	"TIKTOK_ADS\x10\x04\x12\n" +
+	"\n" +
+	"\x06SHOPEE\x10\x05\x12\x12\n" +
+	"\x0eTIKTOK_POSTING\x10\x06*Z\n" +
 	"\tJobStatus\x12\x1a\n" +
 	"\x16JOB_STATUS_UNSPECIFIED\x10\x00\x12\v\n" +
 	"\aPENDING\x10\x01\x12\v\n" +

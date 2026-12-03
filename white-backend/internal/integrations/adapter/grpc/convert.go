@@ -21,22 +21,22 @@ func tsPtr(t *time.Time) *timestamppb.Timestamp {
 	return timestamppb.New(*t)
 }
 
-func providerFrom(p commonv1.ConnectionProvider) domain.Provider {
-	switch p {
-	case commonv1.ConnectionProvider_META:
-		return domain.ProviderMeta
-	case commonv1.ConnectionProvider_GOOGLE:
-		return domain.ProviderGoogle
-	}
-	return ""
+var providerFromPB = map[commonv1.ConnectionProvider]domain.Provider{
+	commonv1.ConnectionProvider_META:           domain.ProviderMeta,
+	commonv1.ConnectionProvider_GOOGLE:         domain.ProviderGoogle,
+	commonv1.ConnectionProvider_GOOGLE_ADS:     domain.ProviderGoogleAds,
+	commonv1.ConnectionProvider_TIKTOK_ADS:     domain.ProviderTikTokAds,
+	commonv1.ConnectionProvider_SHOPEE:         domain.ProviderShopee,
+	commonv1.ConnectionProvider_TIKTOK_POSTING: domain.ProviderTikTok,
 }
 
+func providerFrom(p commonv1.ConnectionProvider) domain.Provider { return providerFromPB[p] }
+
 func providerPB(p domain.Provider) commonv1.ConnectionProvider {
-	switch p {
-	case domain.ProviderMeta:
-		return commonv1.ConnectionProvider_META
-	case domain.ProviderGoogle:
-		return commonv1.ConnectionProvider_GOOGLE
+	for pb, d := range providerFromPB {
+		if d == p {
+			return pb
+		}
 	}
 	return commonv1.ConnectionProvider_CONNECTION_PROVIDER_UNSPECIFIED
 }
@@ -57,6 +57,10 @@ var keyFromPB = map[integrationsv1.IntegrationKey]domain.IntegrationKey{
 	integrationsv1.IntegrationKey_DATAFORSEO: domain.KeyDataForSeo,
 	integrationsv1.IntegrationKey_APIFY:      domain.KeyApify,
 	integrationsv1.IntegrationKey_OPENROUTER: domain.KeyOpenRouter,
+	integrationsv1.IntegrationKey_GOOGLE_ADS: domain.KeyGoogleAds,
+	integrationsv1.IntegrationKey_TIKTOK_ADS: domain.KeyTikTokAds,
+	integrationsv1.IntegrationKey_SHOPEE:     domain.KeyShopee,
+	integrationsv1.IntegrationKey_TIKTOK:     domain.KeyTikTok,
 }
 
 func keyFrom(k integrationsv1.IntegrationKey) domain.IntegrationKey { return keyFromPB[k] }

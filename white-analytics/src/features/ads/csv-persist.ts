@@ -53,7 +53,8 @@ export async function persistCsvRows(clientId: string, rows: ParsedAdsRow[], par
   const warnings = [...parseWarnings];
 
   // 1) Pastikan ada AdAccount (buat akun "Impor CSV" bila belum ada)
-  let account = await db.adAccount.findFirst({ where: { clientId }, orderBy: { createdAt: "asc" } });
+  // CSV files come from Meta Ads Manager, so they belong to the first Meta account.
+  let account = await db.adAccount.findFirst({ where: { clientId, platform: "META" }, orderBy: { createdAt: "asc" } });
   if (!account) {
     account = await db.adAccount.create({
       data: { clientId, externalId: `csv_${clientId}`, name: "Impor CSV", currency: "IDR" },

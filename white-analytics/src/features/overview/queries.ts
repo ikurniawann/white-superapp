@@ -3,6 +3,9 @@ import { cache } from "react";
 import { db } from "@/lib/db";
 import type { DateRange } from "@/lib/dates";
 import { addDays } from "@/lib/dates";
+import { compareChannels, type ChannelCompareRow } from "@/lib/metrics/ads-channels";
+import { AD_PLATFORMS } from "@/features/ads/channels";
+import { LEAF_INSIGHT_WHERE } from "@/features/ads/leaf";
 import {
   aggregateAds,
   aggregateSearch,
@@ -62,6 +65,8 @@ export type OverviewAds = {
   cprDelta: Delta;
   spendSpark: number[];
   daily: { date: string; spend: number; results: number }[];
+  /** one row per channel with an ad account (spend, results, CPR, ROAS, share); empty without accounts */
+  byPlatform: ChannelCompareRow[];
 };
 
 export type DataQuality = {
@@ -338,7 +343,7 @@ export const getOverviewAds = cache(
   async (clientId: string, range: DateRange, previous: DateRange): Promise<OverviewAds> => {
     const accounts = await db.adAccount.findMany({
       where: { clientId },
-      select: { id: true, connectionId: true },
+      select: { id: true, connectionId: true, platform: true },
     });
     const ids = accounts.map((a) => a.id);
     const empty = aggregateAds([]);
@@ -356,11 +361,12 @@ export const getOverviewAds = cache(
         cprDelta: zero,
         spendSpark: [],
         daily: [],
+        byPlatform: [],
       };
     }
     const [rows, latestJob, prevRows] = await Promise.all([
       db.adDailyInsight.findMany({
-        where: { adAccountId: { in: ids }, adId: { not: null }, date: { gte: range.from, lte: range.to } },
+        where: { adAccountId: { in: ids }, AND: [LEAF_INSIGHT_WHERE], date: { gte: range.from, lte: range.to } },
         orderBy: { date: "asc" },
       }),
       db.syncJob.findFirst({
@@ -371,7 +377,7 @@ export const getOverviewAds = cache(
       db.adDailyInsight.findMany({
         where: {
           adAccountId: { in: ids },
-          adId: { not: null },
+          AND: [LEAF_INSIGHT_WHERE],
           date: { gte: previous.from, lte: previous.to },
         },
       }),
@@ -395,6 +401,15 @@ export const getOverviewAds = cache(
       ["spend", "results"],
     ) as { date: string; spend: number; results: number }[];
     const isDemo = accounts.every((a) => a.connectionId == null);
+    const platformOf = new Map(accounts.map((a) => [a.id, a.platform]));
+    const byPlatform = compareChannels(
+      rows.map((r) => ({ ...r, platform: platformOf.get(r.adAccountId) ?? "META" })),
+      {
+        nonConversion: NON_CONVERSION_RESULT_TYPES,
+        include: [...new Set(accounts.map((a) => a.platform))],
+        order: AD_PLATFORMS,
+      },
+    ).rows;
     return {
       hasSource: true,
       hasData: rows.length > 0,
@@ -405,6 +420,7 @@ export const getOverviewAds = cache(
         rows.map((row) => row.date),
         latestJob,
       ),
+      byPlatform,
       kpis,
       prev,
       spendDelta: computeDelta(kpis.spend, prev.spend),

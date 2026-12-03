@@ -22,9 +22,14 @@ import {
 } from "./queries-breakdown";
 import { buildDemographics, type AdsDemographics } from "./queries-demographics";
 import { dominantResultType, isConversion, kpisWithConversion, type InsightRow } from "./queries-insights";
+import { compareChannels, type ChannelCompareRow } from "@/lib/metrics/ads-channels";
+import { NON_CONVERSION_RESULT_TYPES } from "@/features/overview/queries";
+import { AD_PLATFORMS, GMV_MAX_OBJECTIVE, type AdPlatform } from "./channels";
+import { LEAF_INSIGHT_WHERE } from "./leaf";
 
 export type AdsAccountSummary = {
   id: string;
+  platform: AdPlatform;
   externalId: string;
   name: string;
   currency: string;
@@ -37,10 +42,11 @@ export const getAdAccounts = cache(async (clientId: string): Promise<AdsAccountS
   const accounts = await db.adAccount.findMany({
     where: { clientId },
     orderBy: { createdAt: "asc" },
-    select: { id: true, externalId: true, name: true, currency: true, connectionId: true, lastSyncedAt: true },
+    select: { id: true, platform: true, externalId: true, name: true, currency: true, connectionId: true, lastSyncedAt: true },
   });
   return accounts.map((a) => ({
     id: a.id,
+    platform: a.platform,
     externalId: a.externalId,
     name: a.name,
     currency: a.currency,
@@ -49,8 +55,21 @@ export const getAdAccounts = cache(async (clientId: string): Promise<AdsAccountS
   }));
 });
 
+/** A channel the client has at least one ad account on. */
+export type AdsChannelSummary = { platform: AdPlatform; accounts: number; connected: boolean };
+
 export type AdsDashboard = {
   hasData: boolean;
+  /** channels with an ad account, in display order */
+  channels: AdsChannelSummary[];
+  /** active `?channel=` filter (null = every channel) */
+  channel: AdPlatform | null;
+  /** one row per channel over the range (only on the all-channels view) */
+  comparison: { rows: ChannelCompareRow[]; total: Omit<ChannelCompareRow, "platform" | "resultType"> } | null;
+  /** attributed revenue of conversion rows (purchase value / GMV); null when none reported */
+  value: number | null;
+  /** at least one TikTok GMV Max campaign in scope (value reads as GMV) */
+  gmvMax: boolean;
   /** true bila tidak ada akun yang terhubung ke Connection (data seed/demo) */
   isDemo: boolean;
   account: AdsAccountSummary | null;
@@ -86,6 +105,11 @@ function emptyDashboard(): AdsDashboard {
   const empty = aggregateAds([]);
   return {
     hasData: false,
+    channels: [],
+    channel: null,
+    comparison: null,
+    value: null,
+    gmvMax: false,
     isDemo: true,
     account: null,
     campaignOptions: [],
@@ -103,12 +127,45 @@ function emptyDashboard(): AdsDashboard {
   };
 }
 
-/** Dashboard Meta Ads lengkap untuk satu klien + rentang (+ filter kampanye opsional). */
+/** Channels in display order with their account count and connection state. */
+function channelSummaries(accounts: AdsAccountSummary[]): AdsChannelSummary[] {
+  return AD_PLATFORMS.flatMap((p) => {
+    const mine = accounts.filter((a) => a.platform === p);
+    return mine.length ? [{ platform: p, accounts: mine.length, connected: mine.some((a) => a.hasConnection) }] : [];
+  });
+}
+
+/** Sum of purchase value / GMV on conversion rows; null when no row reports one. */
+function conversionValue(rows: InsightRow[]): number | null {
+  let sum = 0;
+  let seen = false;
+  for (const r of rows) {
+    if (!isConversion(r) || r.purchaseValue == null) continue;
+    sum += r.purchaseValue;
+    seen = true;
+  }
+  return seen ? sum : null;
+}
+
+/**
+ * Dashboard iklan lengkap untuk satu klien + rentang, opsional disaring ke satu
+ * kanal (`channel`) dan satu kampanye. Kanal yang tidak dimiliki klien diabaikan.
+ */
 export const getAdsDashboard = cache(
-  async (clientId: string, range: DateRange, previous: DateRange, campaignId?: string): Promise<AdsDashboard> => {
-    const accounts = await getAdAccounts(clientId);
-    if (accounts.length === 0) return emptyDashboard();
+  async (
+    clientId: string,
+    range: DateRange,
+    previous: DateRange,
+    campaignId?: string,
+    channelFilter?: AdPlatform | null,
+  ): Promise<AdsDashboard> => {
+    const allAccounts = await getAdAccounts(clientId);
+    if (allAccounts.length === 0) return emptyDashboard();
+    const channels = channelSummaries(allAccounts);
+    const channel = channelFilter && channels.some((c) => c.platform === channelFilter) ? channelFilter : null;
+    const accounts = channel ? allAccounts.filter((a) => a.platform === channel) : allAccounts;
     const ids = accounts.map((a) => a.id);
+    const platformOf = new Map(allAccounts.map((a) => [a.id, a.platform]));
 
     const allCampaigns = await db.adCampaign.findMany({
       where: { adAccountId: { in: ids } },
@@ -121,11 +178,11 @@ export const getAdsDashboard = cache(
 
     const [rows, prevRows, demoRows, adSets, ads] = await Promise.all([
       db.adDailyInsight.findMany({
-        where: { adAccountId: { in: ids }, adId: { not: null }, date: { gte: range.from, lte: range.to }, ...campaignWhere },
+        where: { adAccountId: { in: ids }, AND: [LEAF_INSIGHT_WHERE], date: { gte: range.from, lte: range.to }, ...campaignWhere },
         orderBy: { date: "asc" },
       }),
       db.adDailyInsight.findMany({
-        where: { adAccountId: { in: ids }, adId: { not: null }, date: { gte: previous.from, lte: previous.to }, ...campaignWhere },
+        where: { adAccountId: { in: ids }, AND: [LEAF_INSIGHT_WHERE], date: { gte: previous.from, lte: previous.to }, ...campaignWhere },
       }),
       db.adDemographic.findMany({
         where: { adAccountId: { in: ids }, dateFrom: { lte: range.to }, dateTo: { gte: range.from }, ...(filterId ? { campaignId: filterId } : {}) },
@@ -163,8 +220,21 @@ export const getAdsDashboard = cache(
 
     const roasDelta = kpis.roas != null && prev.roas != null ? computeDelta(kpis.roas, prev.roas) : null;
 
+    const comparison =
+      !channel && !filterId && channels.length > 1
+        ? compareChannels(
+            rows.map((r) => ({ ...r, platform: platformOf.get(r.adAccountId) ?? "META" })),
+            { nonConversion: NON_CONVERSION_RESULT_TYPES, include: channels.map((c) => c.platform), order: AD_PLATFORMS },
+          )
+        : null;
+
     return {
       hasData: rows.length > 0 || prevRows.length > 0,
+      channels,
+      channel,
+      comparison,
+      value: conversionValue(rows),
+      gmvMax: scopedCampaigns.some((c) => c.objective === GMV_MAX_OBJECTIVE),
       isDemo: accounts.every((a) => !a.hasConnection),
       account: accounts[0] ?? null,
       campaignOptions: allCampaigns.map((c) => ({ id: c.id, name: c.name })),

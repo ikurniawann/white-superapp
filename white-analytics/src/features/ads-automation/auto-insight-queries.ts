@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "@/lib/db";
+import { LEAF_INSIGHT_WHERE } from "@/features/ads/leaf";
 import { addDays, previousRange, rangeForPreset, todayUtc, toISODate, type DateRange } from "@/lib/dates";
 import type { Delta } from "@/lib/metrics";
 import { rankAttention, type AttentionInput, type AttentionItem } from "@/lib/metrics/attention";
@@ -213,7 +214,7 @@ export async function getAttentionList(
           by: ["adAccountId", "date"],
           where: {
             adAccountId: { in: adAccounts.map((a) => a.id) },
-            adId: { not: null },
+            AND: [LEAF_INSIGHT_WHERE],
             date: span,
             OR: [{ resultType: null }, { resultType: { notIn: [...NON_CONVERSION_RESULT_TYPES] } }],
           },

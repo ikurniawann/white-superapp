@@ -1,5 +1,5 @@
 /**
- * Modul Meta Ads — string UI tambahan (Bahasa Indonesia).
+ * Modul iklan (Meta, Google, TikTok, Shopee) — string UI tambahan (Bahasa Indonesia).
  * Kunci umum tetap dari `t.ads.*` di src/i18n/id.ts; file ini hanya untuk
  * string BARU modul ini (i18n/id.ts tidak diedit agar tidak bentrok antar-agen).
  */
@@ -73,6 +73,31 @@ export const s = {
   syncDemoMessage: (n: number) => `Sinkronisasi demo: ${n} kampanye diperbarui.`,
   syncNoAccount: "Belum ada akun iklan untuk disinkronkan.",
 
+  // Channels (?channel=)
+  titleAll: "Iklan berbayar",
+  subtitleAll: "Performa iklan di semua kanal",
+  subtitleByChannel: {
+    META: "Performa iklan Facebook & Instagram",
+    GOOGLE: "Performa iklan Google: Search, Performance Max, YouTube",
+    TIKTOK: "Performa iklan TikTok, termasuk GMV Max",
+    SHOPEE: "Performa iklan Shopee per kampanye",
+  },
+  demoBannerAll: "Menampilkan data demo iklan. Hubungkan akun iklan di pengaturan klien untuk data nyata.",
+  channelTabsAria: "Kanal iklan",
+  allChannels: "Semua",
+  connectChannel: (label: string) => `Hubungkan ${label}`,
+  connectChannelAria: (label: string) => `Hubungkan ${label} di pengaturan klien`,
+  compareTitle: "Perbandingan kanal",
+  compareDesc:
+    "Belanja, hasil, biaya per hasil, ROAS dan porsi belanja tiap kanal pada periode ini. Hasil dan ROAS hanya dari kampanye konversi. Satuan hasil bisa berbeda antar kanal (pembelian, pesanan, konversi).",
+  compareChannel: "Kanal",
+  compareShare: "Porsi belanja",
+  compareTotal: "Total",
+  compareNoSpend: "Belum ada belanja",
+  valueHint: "Nilai yang dilaporkan platform untuk hasil konversi: nilai pembelian, nilai konversi, atau GMV.",
+  gmvHint: "GMV: nilai penjualan kotor dari pesanan yang diatribusikan ke iklan.",
+  channelShareLabel: "Porsi belanja per kanal",
+
   // Errors / validation
   noFile: "Pilih file CSV terlebih dahulu.",
   csvNoRows: "Tidak ada baris data yang bisa dibaca dari file.",
@@ -89,6 +114,8 @@ export const RESULT_TYPE_LABEL: Record<string, string> = {
   impressions: "Impresi",
   video_view: "Tayangan video",
   thruplay: "ThruPlay",
+  order: "Pesanan",
+  conversion: "Konversi",
 };
 
 export function resultTypeLabel(type: string | null | undefined): string {

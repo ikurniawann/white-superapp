@@ -276,8 +276,15 @@ async function main() {
   );
   await extend(
     "AdDailyInsight",
-    (await db.adDailyInsight.findMany({ where: { ...window, adId: { not: null } } })) as Row[],
-    (r) => String(r.adId),
+    // Leaf rows only: ad level for Meta; Google/TikTok/Shopee also keep campaign-level
+    // series (Shopee, TikTok GMV Max), see features/ads/leaf.ts.
+    (await db.adDailyInsight.findMany({
+      where: {
+        ...window,
+        OR: [{ adId: { not: null } }, { campaignId: { not: null }, adAccount: { platform: { not: "META" } } }],
+      },
+    })) as Row[],
+    (r) => (r.adId ? String(r.adId) : `${r.adAccountId}|${r.campaignId}|${r.adSetId ?? ""}`),
     seedEnd,
     until,
     (c) => {

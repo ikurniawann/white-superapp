@@ -59,12 +59,27 @@ export type InsightSeoData = {
 };
 
 export type InsightCampaign = {
+  /** ads channel; absent in older payloads */
+  platform?: string;
   name: string;
   objective: string;
   spend: number;
   results: number;
   resultType: string | null;
   cpr: number;
+};
+
+/** One ads channel in the period (META, GOOGLE, TIKTOK, SHOPEE). */
+export type InsightAdsChannel = {
+  platform: string;
+  spend: number;
+  /** conversion results only */
+  results: number;
+  /** null when the channel has no conversion results */
+  cpr: number | null;
+  roas: number | null;
+  /** percent of total ad spend, 0–100 */
+  share: number;
 };
 
 export type InsightAdsData = {
@@ -78,6 +93,8 @@ export type InsightAdsData = {
   ctr: number;
   cpm: number;
   roas: number | null;
+  /** per channel, biggest spend first; absent in payloads stored before multi-channel */
+  byPlatform?: InsightAdsChannel[];
   campaigns: InsightCampaign[];
 };
 

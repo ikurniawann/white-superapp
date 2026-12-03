@@ -155,8 +155,8 @@ export const GUIDE_SECTIONS: GuideSection[] = [
   },
   {
     id: "ads",
-    title: "Meta Ads",
-    summary: "Belanja, hasil, efisiensi biaya, dan impor CSV.",
+    title: "Iklan berbayar",
+    summary: "Belanja, hasil, efisiensi biaya per kanal (Meta, Google, TikTok, Shopee), dan impor CSV.",
     blocks: [
       {
         kind: "defs",
@@ -174,6 +174,14 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         text: "Kampanye awareness (hasilnya berupa jangkauan) sengaja dikeluarkan dari perhitungan “Hasil” dan CPR, supaya satuannya tidak tercampur dengan konversi.",
       },
       {
+        kind: "defs",
+        items: [
+          { term: "Tab kanal", text: "Klien yang beriklan di lebih dari satu kanal mendapat tab Semua, Meta, Google, TikTok, dan Shopee di halaman Iklan. Tab kanal menyaring semua angka, grafik, tabel, dan peringatan ke kanal itu. Kanal yang belum punya akun tampil sebagai tombol Hubungkan menuju Pengaturan klien." },
+          { term: "Perbandingan kanal", formula: "porsi belanja = belanja kanal ÷ total belanja × 100", text: "Tab Semua menampilkan belanja, hasil, biaya per hasil, ROAS, dan porsi belanja tiap kanal. Hasil, biaya per hasil, dan ROAS hanya dihitung dari kampanye konversi. Satuan hasil bisa berbeda antar kanal, misalnya pembelian di Meta dan pesanan di Shopee." },
+          { term: "ROAS dan GMV", formula: "ROAS = nilai konversi ÷ belanja kampanye konversi", text: "Shopee dan TikTok GMV Max melaporkan GMV, yaitu nilai penjualan kotor dari pesanan yang diatribusikan ke iklan. Di tab kanal itu labelnya menjadi GMV dan ROAS (GMV). Data Shopee hanya sampai level kampanye, tanpa grup iklan dan iklan." },
+        ],
+      },
+      {
         kind: "p",
         text: "Belum menghubungkan akun? Gunakan “Impor CSV” dengan berkas ekspor dari Meta Ads Manager. Kolom dikenali otomatis (Inggris maupun Indonesia), dan mengimpor berkas yang sama dua kali tidak akan menggandakan data.",
       },
@@ -182,9 +190,11 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         items: [
           { term: "Peringatan otomatis", text: "Tiap hari hari terakhir dibandingkan dengan 7 hari sebelumnya per kampanye: CPR naik, CTR turun, ROAS turun, belanja melonjak atau berhenti, dan frekuensi di atas 3. Peringatan level waspada dan kritis juga dikirim ke lonceng notifikasi. Butuh volume minimum supaya angka kecil tidak memicu alarm palsu." },
           { term: "Review peringatan", text: "Tombol Review di tiap peringatan: tandai sedang ditangani, selesai, atau abaikan dengan alasan, lalu pilih PIC dan tulis catatan. Peringatan yang sudah selesai atau diabaikan pindah ke tab Riwayat selama 30 hari." },
-          { term: "Audit campaign", formula: "skor = 100 − 15 × kritis − 7 × perhatian − 2 × info", text: "Menu Meta Ads → Audit. Tiap hari setelah sinkronisasi, audit memeriksa 7 hari terakhir: belanja tanpa hasil, pacing budget (di bawah 60% atau di atas 110%), ad set dengan kurang dari 2 materi aktif, CTR di bawah separuh median akun, satu iklan menyerap lebih dari 60% belanja kampanye, kampanye penjualan tanpa nilai pembelian, segmen demografi tanpa hasil, frekuensi ad set di atas 4, nama kampanye di luar pola, dan kampanye aktif tanpa budget atau tanggal mulai. Temuan yang diabaikan tidak mengurangi skor. Status review, PIC, dan catatan terbawa ke audit berikutnya. Temuan yang sudah ditandai selesai tetapi muncul lagi dibuka ulang. Pola nama diatur di Pengaturan klien." },
+          { term: "Audit campaign", formula: "skor = 100 − 15 × kritis − 7 × perhatian − 2 × info", text: "Menu Iklan → Audit. Tiap hari setelah sinkronisasi, audit memeriksa 7 hari terakhir: belanja tanpa hasil, pacing budget (di bawah 60% atau di atas 110%), ad set dengan kurang dari 2 materi aktif, CTR di bawah separuh median akun, satu iklan menyerap lebih dari 60% belanja kampanye, kampanye penjualan tanpa nilai pembelian, segmen demografi tanpa hasil, frekuensi ad set di atas 4, nama kampanye di luar pola, dan kampanye aktif tanpa budget atau tanggal mulai. Temuan yang diabaikan tidak mengurangi skor. Status review, PIC, dan catatan terbawa ke audit berikutnya. Temuan yang sudah ditandai selesai tetapi muncul lagi dibuka ulang. Pola nama diatur di Pengaturan klien." },
           { term: "Analisa otomatis", text: "AI menganalisa Ringkasan, Social Media, SEO, dan Iklan sesuai frekuensi klien: mingguan setiap Senin untuk Senin sampai Minggu sebelumnya, atau bulanan setiap tanggal 1 untuk bulan sebelumnya. Modul tanpa data dilewati. Hasilnya tampil di panel “Analisa otomatis” pada Ringkasan klien dan di tab Analisa pada menu Laporan." },
-          { term: "Campaign Builder", text: "Menu Meta Ads → Campaign Builder. Isi objektif dan anggaran, biarkan AI mengusulkan audiens, penempatan, dan 3 variasi materi berdasarkan Brand Kit, lalu tandai siap dan kirim. Selama aplikasi belum punya izin ads_management dari Meta, pengiriman berupa simulasi: tidak ada yang dibuat di Meta dan tidak ada biaya." },
+          { term: "Campaign Builder", text: "Menu Iklan → Campaign Builder. Pilih platform (Meta, Google, TikTok, Shopee), isi brief: produk atau penawaran, catatan audiens, budget total, dan periode. AI menyusun objektif, 2–3 ad set untuk uji A/B dengan 3 materi masing-masing, nama sesuai pola klien, dan pembagian budget. Yang sudah Anda ketik tidak ditimpa. Draf juga bisa dibuat dari template, dan draf mana pun bisa disimpan sebagai template." },
+          { term: "Perkiraan hasil", formula: "hasil ≈ budget ÷ (CPR histori × faktor jenuh)", text: "CPR dan ROAS 90 hari terakhir klien untuk platform dan objektif yang sama (kalau tidak ada, objektif sama, lalu platform sama, lalu seluruh akun). Faktor jenuh naik 15% tiap budget harian dua kali lipat rata-rata histori, maksimal 2×. Rentang ±15%, ±30%, atau ±50% sesuai banyaknya data. Ad set di bawah budget minimum platform ditandai." },
+          { term: "Cek sebelum kirim dan persetujuan", text: "Daftar cek menggabungkan isian wajib dengan aturan audit: nama sesuai pola, UTM di URL tujuan (ditambahkan otomatis saat disimpan), minimal 2 materi per ad set, budget di atas minimum platform, dan tanggal. Draf lalu diajukan untuk persetujuan dan disetujui manager lain; admin boleh menyetujui draf sendiri. Mengubah draf yang sudah disetujui membuatnya perlu disetujui ulang. Meta dikirim lewat API dalam status dijeda selama izin ads_management ada; tanpa izin itu, dan untuk Google, TikTok, serta Shopee, pengiriman berupa simulasi dan CSV bisa diunduh untuk bulk upload. Setelah sinkronisasi harian, draf terkirim ditautkan ke kampanye aslinya dan performanya tampil di halaman draf." },
         ],
       },
     ],

@@ -4,11 +4,15 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireClientAccess } from "@/lib/rbac";
 import { kpisWithConversion, type InsightRow } from "./queries-insights";
+import { parseChannel } from "./channels";
+import { LEAF_INSIGHT_WHERE } from "./leaf";
 
 const input = z.object({
   slug: z.string().min(1),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   campaignId: z.string().min(1).nullish(),
+  /** `?channel=` of the dashboard; unknown values mean every channel */
+  channel: z.string().max(20).nullish(),
 });
 
 export type AdsDayCampaign = { id: string; name: string; spend: number; results: number; cpr: number; ctr: number };
@@ -16,13 +20,14 @@ export type AdsDayDrill = { spend: number; results: number; cpr: number; campaig
 
 /** Spend and results per campaign on one day: the records behind a daily ads bar. */
 export async function getAdsDayDrill(raw: z.input<typeof input>): Promise<AdsDayDrill> {
-  const { slug, date, campaignId } = input.parse(raw);
+  const { slug, date, campaignId, channel } = input.parse(raw);
+  const platform = parseChannel(channel);
   const { client } = await requireClientAccess(slug);
   const day = new Date(`${date}T00:00:00.000Z`);
   const rows = (await db.adDailyInsight.findMany({
     where: {
-      adAccount: { clientId: client.id },
-      adId: { not: null },
+      adAccount: { clientId: client.id, ...(platform ? { platform } : {}) },
+      AND: [LEAF_INSIGHT_WHERE],
       date: day,
       ...(campaignId ? { campaignId } : {}),
     },

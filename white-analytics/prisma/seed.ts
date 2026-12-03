@@ -8,6 +8,7 @@ import { hash } from "bcryptjs";
 import { AGES, AGE_WEIGHTS, DEVICES, GENDERS, GENDER_WEIGHTS, ISSUE_CATALOG, SEED_CLIENTS, type SeedClient } from "./seed-data";
 import { seedSeoSuite } from "./seed-seo-suite";
 import { seedPublishing } from "./seed-publishing";
+import { NEUTRAL_MOCK_ADAPTERS, writeNeutralAdsData } from "../src/features/ads/sync-neutral";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const db = new PrismaClient({ adapter });
@@ -131,6 +132,7 @@ async function main() {
     await seedSocial(client.id, c, ci);
     await seedSeo(client.id, c, ci);
     await seedAds(client.id, c, ci);
+    await seedAdChannels(client.id, c, ci);
 
     await db.report.createMany({
       data: [
@@ -580,6 +582,42 @@ async function seedAds(clientId: string, c: SeedClient, ci: number) {
   }
   await chunked(insightRows, 1000, (chunk) => db.adDailyInsight.createMany({ data: chunk }));
   await db.adDemographic.createMany({ data: demoRows });
+}
+
+/**
+ * Extra ads channels per demo client. Data comes from the same mock adapters
+ * and writer the sync uses (features/ads/sync-neutral.ts), so a later sync of
+ * a demo client rewrites identical numbers.
+ */
+const SEED_AD_CHANNELS: Record<string, (keyof typeof NEUTRAL_MOCK_ADAPTERS)[]> = {
+  "kopi-nusantara": ["GOOGLE", "TIKTOK", "SHOPEE"],
+  "adiharjo-property": ["GOOGLE"],
+  "bali-villa-escapes": ["GOOGLE", "TIKTOK"],
+};
+
+const CHANNEL_ACCOUNT_NAME = { GOOGLE: "Google Ads", TIKTOK: "TikTok Ads", SHOPEE: "Shopee Ads" } as const;
+
+function seedChannelAccountId(platform: keyof typeof NEUTRAL_MOCK_ADAPTERS, ci: number): string {
+  if (platform === "GOOGLE") return `${ci + 1}23456789${ci}`; // 10-digit customer id
+  if (platform === "TIKTOK") return `70000000000000000${ci + 1}${ci}`; // advertiser id
+  return `10000000${ci + 1}`; // shop id
+}
+
+async function seedAdChannels(clientId: string, c: SeedClient, ci: number) {
+  const window = { since: START.toISOString().slice(0, 10), until: END.toISOString().slice(0, 10) };
+  for (const platform of SEED_AD_CHANNELS[c.slug] ?? []) {
+    const account = await db.adAccount.create({
+      data: {
+        clientId,
+        platform,
+        externalId: seedChannelAccountId(platform, ci),
+        name: `${c.name} ${CHANNEL_ACCOUNT_NAME[platform]}`,
+        currency: "IDR",
+      },
+    });
+    const r = await writeNeutralAdsData(db, account, NEUTRAL_MOCK_ADAPTERS[platform], window);
+    console.log(`  · ${CHANNEL_ACCOUNT_NAME[platform]}: ${r.campaigns} kampanye, ${r.rows} baris harian`);
+  }
 }
 
 main()

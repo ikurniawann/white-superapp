@@ -1,16 +1,42 @@
 /**
- * Real Meta Ads sync (Marketing API). Auth-free write path shared by the
- * "Sinkronkan" action and the daily cron. Runs only for ad accounts whose Meta
- * connection has a usable token; otherwise `mode: "demo"` and nothing is written.
+ * Ads sync for every channel. Auth-free write path shared by the "Sinkronkan"
+ * action and the daily cron.
+ *
+ * - Meta (`syncAdAccount`, unchanged): runs only for ad accounts whose Meta
+ *   connection has a usable token; otherwise `mode: "demo"` and nothing is
+ *   written (the seed stays).
+ * - Google Ads, TikTok Ads, Shopee Ads (`syncNeutralAdAccount`): the adapter
+ *   comes from `getAdsAdapter`. With a usable token and app credentials it is
+ *   the real API (`mode: "real"`). Inside a demo client, or on a simulated
+ *   connection, the deterministic mock writes data (`mode: "mock"`) so the
+ *   dashboard can be demoed. Without any connection nothing is written.
+ *
+ * Each account runs in its own try/catch: one channel failing never stops the
+ * others, and every account leaves one SyncJob row naming its channel.
  */
 import "server-only";
 import { db } from "@/lib/db";
 import { addDays, latestCompleteDay, parseISODate, toISODate } from "@/lib/dates";
 import { getConnectionToken } from "@/lib/connections";
+import { inDemoMode } from "@/lib/demo-mode";
 import { getMetaMarketing, type MetaMarketingAdapter } from "@/lib/providers/meta-marketing";
+import { isDemoConnectionId } from "@/lib/providers/meta-oauth";
+import { getAdsAdapter, type AdPlatform, type AdsPlatformAdapter } from "@/lib/providers/ads-platform";
 import { aggregateDailyInsights, aggregateDemographics } from "./sync-map";
+import { NEUTRAL_MOCK_ADAPTERS, writeNeutralAdsData } from "./sync-neutral";
+import { CHANNEL_LABEL } from "./channels";
 
-export type AdsSyncResult = { mode: "real" | "demo"; campaigns: number; adSets: number; ads: number; days: number; demographics: number; error?: string };
+export type AdsSyncResult = {
+  /** real = live API; mock = demo data written by the mock adapter; demo = nothing written */
+  mode: "real" | "demo" | "mock";
+  platform?: AdPlatform;
+  campaigns: number;
+  adSets: number;
+  ads: number;
+  days: number;
+  demographics: number;
+  error?: string;
+};
 
 type AccountRow = { id: string; clientId: string; externalId: string; connectionId: string | null };
 
@@ -99,31 +125,81 @@ export async function syncAdAccount(account: AccountRow, opts: { days?: number; 
   return { mode: "real", campaigns: campaigns.length, adSets: adSets.length, ads: ads.length, days, demographics };
 }
 
-export async function syncAdsForClient(clientId: string, opts: { days?: number } = {}): Promise<{ accounts: number; real: number; results: AdsSyncResult[] }> {
-  const accounts = await db.adAccount.findMany({ where: { clientId }, select: { id: true, clientId: true, externalId: true, connectionId: true } });
+type NeutralAccountRow = AccountRow & { platform: Exclude<AdPlatform, "META"> };
+
+/** Adapter for a Google/TikTok/Shopee account, or null when nothing should be written. */
+async function resolveNeutralAdapter(account: NeutralAccountRow): Promise<AdsPlatformAdapter | null> {
+  const resolved = await getConnectionToken(account.connectionId);
+  if (resolved) return getAdsAdapter(account.platform, resolved.token);
+  if (inDemoMode()) return NEUTRAL_MOCK_ADAPTERS[account.platform];
+  if (!account.connectionId) return null;
+  const conn = await db.connection.findUnique({ where: { id: account.connectionId }, select: { accountId: true } });
+  return conn && isDemoConnectionId(conn.accountId) ? NEUTRAL_MOCK_ADAPTERS[account.platform] : null;
+}
+
+/** Google Ads, TikTok Ads or Shopee Ads account → hierarchy + daily insights (no demographics). */
+export async function syncNeutralAdAccount(
+  account: NeutralAccountRow,
+  opts: { days?: number; adapter?: AdsPlatformAdapter } = {},
+): Promise<AdsSyncResult> {
+  const adapter = opts.adapter ?? (await resolveNeutralAdapter(account));
+  const base = { platform: account.platform, demographics: 0 };
+  if (!adapter) return { mode: "demo", campaigns: 0, adSets: 0, ads: 0, days: 0, ...base };
+  const until = latestCompleteDay();
+  const since = addDays(until, -((opts.days ?? 30) - 1));
+  const r = await writeNeutralAdsData(db, account, adapter, { since: toISODate(since), until: toISODate(until) });
+  return { mode: adapter.live ? "real" : "mock", campaigns: r.campaigns, adSets: r.adSets, ads: r.ads, days: r.days, ...base };
+}
+
+function syncMessage(platform: AdPlatform, r: AdsSyncResult, externalId: string): string {
+  // Meta keeps its original wording.
+  if (platform === "META") return r.mode === "demo" ? "mock" : `${r.campaigns} kampanye, ${r.ads} iklan, ${r.days} hari · ${externalId}`;
+  const label = `${CHANNEL_LABEL[platform]} Ads`;
+  if (r.mode === "demo") return `${label} · mock`;
+  const counts = `${r.campaigns} kampanye${r.ads > 0 ? `, ${r.ads} iklan` : ""}, ${r.days} hari · ${externalId}`;
+  return r.mode === "mock" ? `${label} demo · ${counts} (mock)` : `${label} · ${counts}`;
+}
+
+export async function syncAdsForClient(
+  clientId: string,
+  opts: {
+    days?: number;
+    /** test seam: fixed adapters for Google/TikTok/Shopee accounts */
+    adapters?: Partial<Record<Exclude<AdPlatform, "META">, AdsPlatformAdapter>>;
+  } = {},
+): Promise<{ accounts: number; real: number; mock: number; results: AdsSyncResult[] }> {
+  const accounts = await db.adAccount.findMany({
+    where: { clientId },
+    select: { id: true, clientId: true, platform: true, externalId: true, connectionId: true },
+  });
   const results: AdsSyncResult[] = [];
   let real = 0;
+  let mock = 0;
   for (const a of accounts) {
     let r: AdsSyncResult;
     try {
-      r = await syncAdAccount(a, opts);
+      r =
+        a.platform === "META"
+          ? { ...(await syncAdAccount(a, { days: opts.days })), platform: "META" }
+          : await syncNeutralAdAccount({ ...a, platform: a.platform }, { days: opts.days, adapter: opts.adapters?.[a.platform] });
     } catch (e) {
-      r = { mode: "real", campaigns: 0, adSets: 0, ads: 0, days: 0, demographics: 0, error: e instanceof Error ? e.message : String(e) };
+      r = { mode: "real", platform: a.platform, campaigns: 0, adSets: 0, ads: 0, days: 0, demographics: 0, error: e instanceof Error ? e.message : String(e) };
     }
     results.push(r);
     if (r.mode === "real" && !r.error) real++;
+    if (r.mode === "mock") mock++;
     await db.syncJob.create({
       data: {
         clientId,
         kind: "ADS_INSIGHTS",
         status: r.error ? "FAILED" : "SUCCESS",
         finishedAt: new Date(),
-        message: r.mode === "demo" ? "mock" : `${r.campaigns} kampanye, ${r.ads} iklan, ${r.days} hari · ${a.externalId}`,
+        message: r.error ? `${CHANNEL_LABEL[a.platform]} Ads · ${a.externalId}` : syncMessage(a.platform, r, a.externalId),
         error: r.error ?? null,
       },
     });
   }
-  return { accounts: accounts.length, real, results };
+  return { accounts: accounts.length, real, mock, results };
 }
 
 function chunk<T>(arr: T[], size: number): T[][] {

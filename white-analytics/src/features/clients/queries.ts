@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "@/lib/db";
+import { LEAF_INSIGHT_WHERE } from "@/features/ads/leaf";
 import { addDays, type DateRange } from "@/lib/dates";
 import { computeDelta, type Delta } from "@/lib/metrics";
 import type { AdPlatform, ConnectionProvider } from "@/generated/prisma/client";
@@ -50,11 +51,11 @@ export const getPortfolioTotals = cache(async (clientIds: string[], range: DateR
     }),
     db.adDailyInsight.aggregate({
       _sum: { spend: true },
-      where: { adAccount: { clientId: { in: clientIds } }, adId: { not: null }, date: { gte: range.from, lte: range.to } },
+      where: { adAccount: { clientId: { in: clientIds } }, AND: [LEAF_INSIGHT_WHERE], date: { gte: range.from, lte: range.to } },
     }),
     db.adDailyInsight.aggregate({
       _sum: { spend: true },
-      where: { adAccount: { clientId: { in: clientIds } }, adId: { not: null }, date: { gte: previous.from, lte: previous.to } },
+      where: { adAccount: { clientId: { in: clientIds } }, AND: [LEAF_INSIGHT_WHERE], date: { gte: previous.from, lte: previous.to } },
     }),
   ]);
 

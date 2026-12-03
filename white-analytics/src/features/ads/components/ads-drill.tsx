@@ -19,6 +19,7 @@ export function AdsDrillSheet({ slug, currency, matrix }: { slug: string; curren
   const pathname = usePathname();
   const params = useSearchParams();
   const campaign = params.get("campaign");
+  const channel = params.get("channel");
   const money = (v: number) => formatCurrency(v, currency);
   const filterHref = (patch: Record<string, string | null>) => withParams(pathname, params.toString(), patch, ["drill"]);
 
@@ -61,7 +62,7 @@ export function AdsDrillSheet({ slug, currency, matrix }: { slug: string; curren
       }
       load={async (target) => {
         if (target.kind !== ADS_DRILL.day) return demographic(target);
-        const d = await getAdsDayDrill({ slug, date: target.key, campaignId: campaign });
+        const d = await getAdsDayDrill({ slug, date: target.key, campaignId: campaign, channel });
         return {
           summary: [
             { label: t.ads.spend, value: money(d.spend) },

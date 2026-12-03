@@ -91,7 +91,60 @@ function seoLines(s: InsightSeoData, lang: "id" | "en"): { highlight: string[]; 
   return lang === "id" ? id : en;
 }
 
+const CHANNEL_NAME: Record<string, string> = { META: "Meta", GOOGLE: "Google", TIKTOK: "TikTok", SHOPEE: "Shopee" };
+const channelName = (p: string) => CHANNEL_NAME[p] ?? p;
+
+/** Cross-channel lines, only when more than one ads channel spent in the period. */
+function channelLines(a: InsightAdsData, lang: "id" | "en"): { highlight: string[]; rec: string[]; budget: string[] } {
+  const cur = a.currency || "IDR";
+  const spent = (a.byPlatform ?? []).filter((c) => c.spend > 0);
+  if (spent.length < 2) return { highlight: [], rec: [], budget: [] };
+  const efficient = [...spent].filter((c) => c.cpr != null).sort((x, y) => (x.cpr ?? 0) - (y.cpr ?? 0));
+  const best = efficient[0];
+  const worst = efficient.length > 1 ? efficient[efficient.length - 1] : undefined;
+  const mix = spent.map((c) => `${channelName(c.platform)} ${formatPercent(c.share, 0)}`).join(", ");
+  const line = (c: (typeof spent)[number]) => {
+    const parts = [`${formatCurrency(c.spend, cur, { compact: true })} (${formatPercent(c.share, 1)})`, `${formatNumber(c.results)} ${lang === "id" ? "hasil" : "results"}`];
+    if (c.cpr != null) parts.push(`CPR ${formatCurrency(c.cpr, cur)}`);
+    if (c.roas != null) parts.push(`ROAS ${formatNumber(c.roas, 2)}x`);
+    return `**${channelName(c.platform)}**: ${parts.join(", ")}.`;
+  };
+  if (lang === "id") {
+    return {
+      highlight: [
+        `Belanja iklan tersebar di ${spent.length} kanal: ${mix}.${best ? ` Kanal paling efisien: **${channelName(best.platform)}** dengan CPR ${formatCurrency(best.cpr!, cur)}.` : ""}`,
+      ],
+      rec:
+        best && worst && best !== worst
+          ? [`Geser 10–15% anggaran dari ${channelName(worst.platform)} (CPR ${formatCurrency(worst.cpr!, cur)}) ke ${channelName(best.platform)} (CPR ${formatCurrency(best.cpr!, cur)}), lalu pantau dua minggu.`]
+          : [],
+      budget: spent.map(line),
+    };
+  }
+  return {
+    highlight: [
+      `Ad spend ran across ${spent.length} channels: ${mix}.${best ? ` Most efficient channel: **${channelName(best.platform)}** at CPR ${formatCurrency(best.cpr!, cur)}.` : ""}`,
+    ],
+    rec:
+      best && worst && best !== worst
+        ? [`Move 10–15% of budget from ${channelName(worst.platform)} (CPR ${formatCurrency(worst.cpr!, cur)}) to ${channelName(best.platform)} (CPR ${formatCurrency(best.cpr!, cur)}), then review after two weeks.`]
+        : [],
+    budget: spent.map(line),
+  };
+}
+
 function adsLines(a: InsightAdsData, lang: "id" | "en"): { highlight: string[]; fix: string[]; rec: string[]; budget: string[] } {
+  const channels = channelLines(a, lang);
+  const base = adsLinesSingle(a, lang);
+  return {
+    highlight: [...base.highlight, ...channels.highlight],
+    fix: base.fix,
+    rec: [...channels.rec, ...base.rec],
+    budget: [...channels.budget, ...base.budget],
+  };
+}
+
+function adsLinesSingle(a: InsightAdsData, lang: "id" | "en"): { highlight: string[]; fix: string[]; rec: string[]; budget: string[] } {
   const cur = a.currency || "IDR";
   const sorted = [...a.campaigns].sort((x, y) => (x.cpr || Infinity) - (y.cpr || Infinity));
   const best = sorted.find((c) => c.results > 0 && c.cpr > 0);

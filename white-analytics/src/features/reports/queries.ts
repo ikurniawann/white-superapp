@@ -5,6 +5,8 @@ import type { DateRange } from "@/lib/dates";
 import { addDays, dayKey, eachDay } from "@/lib/dates";
 import { aggregateSearch, postEngagements, safeDiv } from "@/lib/metrics";
 import { NON_CONVERSION_RESULT_TYPES } from "@/features/overview/queries";
+import { LEAF_INSIGHT_WHERE } from "@/features/ads/leaf";
+import type { AdPlatform } from "@/features/ads/channels";
 import { summarizePublishing, type PublishingSummary } from "@/features/reports/extras";
 
 export type InsightModule = "OVERVIEW" | "SOCIAL" | "SEO" | "ADS";
@@ -106,6 +108,8 @@ export const getTopPostRows = cache(async (clientId: string, range: DateRange, n
 
 export type CampaignRow = {
   id: string;
+  /** ads channel of the campaign's account */
+  platform: AdPlatform;
   name: string;
   objective: string;
   status: string;
@@ -120,15 +124,19 @@ export type CampaignRow = {
 
 /** Campaigns active in range, ordered by spend desc. CPR only for conversion result types. */
 export const getCampaignRows = cache(async (clientId: string, range: DateRange): Promise<CampaignRow[]> => {
-  const accounts = await db.adAccount.findMany({ where: { clientId }, select: { id: true } });
+  const accounts = await db.adAccount.findMany({ where: { clientId }, select: { id: true, platform: true } });
   if (accounts.length === 0) return [];
   const ids = accounts.map((a) => a.id);
+  const platformOf = new Map(accounts.map((a) => [a.id, a.platform]));
   const [rows, campaigns] = await Promise.all([
     db.adDailyInsight.findMany({
-      where: { adAccountId: { in: ids }, adId: { not: null }, campaignId: { not: null }, date: { gte: range.from, lte: range.to } },
+      where: { adAccountId: { in: ids }, AND: [LEAF_INSIGHT_WHERE], campaignId: { not: null }, date: { gte: range.from, lte: range.to } },
       select: { campaignId: true, spend: true, impressions: true, results: true, resultType: true },
     }),
-    db.adCampaign.findMany({ where: { adAccountId: { in: ids } }, select: { id: true, name: true, objective: true, status: true } }),
+    db.adCampaign.findMany({
+      where: { adAccountId: { in: ids } },
+      select: { id: true, name: true, objective: true, status: true, adAccountId: true },
+    }),
   ]);
   const byCampaign = new Map<string, { spend: number; impressions: number; results: number; resultType: string | null }>();
   for (const r of rows) {
@@ -147,6 +155,7 @@ export const getCampaignRows = cache(async (clientId: string, range: DateRange):
       const isConversion = !NON_CONVERSION_RESULT_TYPES.has(agg.resultType ?? "");
       return {
         id,
+        platform: (c && platformOf.get(c.adAccountId)) || "META",
         name: c?.name ?? "—",
         objective: c?.objective ?? "",
         status: c?.status ?? "ACTIVE",

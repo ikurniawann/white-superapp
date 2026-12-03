@@ -26,7 +26,8 @@ const SECTION_RECS = `## Rekomendasi 30 hari
 const SYSTEM_PROMPTS: Record<InsightModule, string> = {
   OVERVIEW: `${BASE_RULES}
 
-Fokus: ringkasan lintas kanal (social media, SEO organik, dan Meta Ads) — hubungkan ketiganya menjadi satu narasi funnel: jangkauan → trafik → konversi.
+Fokus: ringkasan lintas kanal (social media, SEO organik, dan iklan berbayar) — hubungkan ketiganya menjadi satu narasi funnel: jangkauan → trafik → konversi.
+Bila ads.byPlatform berisi lebih dari satu kanal iklan dengan belanja (Meta, Google, TikTok, Shopee), bahas alokasi anggaran antar kanal: kanal mana yang paling efisien (biaya per hasil, ROAS) dan berapa porsi belanjanya, lalu masukkan satu usulan pergeseran anggaran antar kanal ke rekomendasi.
 ${SECTION_CORE}
 ${SECTION_RECS}`,
   SOCIAL: `${BASE_RULES}
@@ -43,10 +44,11 @@ ${SECTION_CORE}
 ${SECTION_RECS}`,
   ADS: `${BASE_RULES}
 
-Fokus: performa Meta Ads — belanja, hasil, biaya per hasil, CTR/CPM/ROAS, dan perbandingan antar kampanye (campaigns).
+Fokus: performa iklan berbayar — belanja, hasil, biaya per hasil, CTR/CPM/ROAS, dan perbandingan antar kampanye (campaigns, dengan platform).
+Data per kanal ada di byPlatform (META, GOOGLE, TIKTOK, SHOPEE): spend, results, cpr, roas, share (persen belanja). Satuan hasil bisa berbeda antar kanal (pembelian, pesanan, konversi), jadi bandingkan efisiensi dengan hati-hati dan sebut satuannya. Untuk Shopee dan TikTok GMV Max, nilai penjualan adalah GMV.
 ${SECTION_CORE}
 ## Alokasi anggaran
-(bullet — usulan realokasi anggaran antar kampanye berdasarkan efisiensi biaya per hasil, dengan angka)
+(bullet — bila lebih dari satu kanal punya belanja: mulai dengan usulan pembagian anggaran antar kanal berdasarkan biaya per hasil dan ROAS tiap kanal, dengan porsi sekarang dan porsi yang diusulkan. Lalu realokasi antar kampanye di dalam kanal, dengan angka)
 ${SECTION_RECS}`,
 };
 

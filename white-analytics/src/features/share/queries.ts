@@ -5,6 +5,7 @@ import { contentType, type Delta } from "@/lib/metrics";
 import { truncate } from "@/lib/format";
 import { getOverviewAds, getOverviewSeo, getOverviewSocial } from "@/features/overview/queries";
 import { getCampaignRows, getSocialDailyFollowers, getTopPostRows, getTopQueryRows } from "@/features/reports/queries";
+import type { ChannelCompareRow } from "@/lib/metrics/ads-channels";
 
 /** Serializable view models for the public share page (client chart/table components). */
 
@@ -44,7 +45,19 @@ export type ShareAdsView = {
   cprDelta: Delta;
   ctr: number;
   daily: { date: string; spend: number; results: number }[];
-  campaigns: { id: string; name: string; objective: string; spend: number; results: number; resultType: string | null; cpr: number; isConversion: boolean }[];
+  /** per ads channel (spend, results, CPR, ROAS, share); one row when the client runs one channel */
+  byPlatform: ChannelCompareRow[];
+  campaigns: {
+    id: string;
+    platform: string;
+    name: string;
+    objective: string;
+    spend: number;
+    results: number;
+    resultType: string | null;
+    cpr: number;
+    isConversion: boolean;
+  }[];
 };
 
 export const getShareSocial = cache(async (clientId: string, range: DateRange, previous: DateRange): Promise<ShareSocialView | null> => {
@@ -108,8 +121,10 @@ export const getShareAds = cache(async (clientId: string, range: DateRange, prev
     cprDelta: ads.cprDelta,
     ctr: ads.kpis.ctr,
     daily: ads.daily,
+    byPlatform: ads.byPlatform,
     campaigns: campaigns.map((c) => ({
       id: c.id,
+      platform: c.platform,
       name: c.name,
       objective: c.objective,
       spend: c.spend,

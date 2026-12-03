@@ -3,6 +3,8 @@ import { cache } from "react";
 import { db, type AdPlatform } from "@/lib/db";
 import { addDays, todayUtc, toISODate } from "@/lib/dates";
 import { severityRank, type AnomalySeverity } from "@/lib/metrics/ads-anomaly";
+import { CHANNEL_LABEL, accountAlertPlatform } from "@/features/ads/channels";
+import { aa } from "./strings";
 import {
   auditScore,
   auditSeverityRank,
@@ -79,16 +81,17 @@ async function userNames(ids: (string | null | undefined)[]): Promise<Map<string
  * rows is; PIC and note come from the latest row that has them. Plus the
  * resolved/dismissed history, PIC options, last detection run and ADS insight.
  */
-export const getAlertsPanel = cache(async (clientId: string): Promise<AlertsPanelData> => {
+export const getAlertsPanel = cache(async (clientId: string, platform: AdPlatform | null = null): Promise<AlertsPanelData> => {
   const since = addDays(todayUtc(), -ALERT_WINDOW_DAYS);
   const historySince = addDays(todayUtc(), -ALERT_HISTORY_DAYS);
-  const [rows, doneRows, job, insight, pics] = await Promise.all([
+  const scope = platform ? { platform } : {};
+  const [rows, doneRows, job, insight, pics, platformCount] = await Promise.all([
     db.adAlert.findMany({
-      where: { clientId, status: { in: ["OPEN", "IN_PROGRESS"] }, date: { gte: since } },
+      where: { clientId, ...scope, status: { in: ["OPEN", "IN_PROGRESS"] }, date: { gte: since } },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     }),
     db.adAlert.findMany({
-      where: { clientId, status: { in: ["RESOLVED", "DISMISSED"] }, resolvedAt: { gte: historySince } },
+      where: { clientId, ...scope, status: { in: ["RESOLVED", "DISMISSED"] }, resolvedAt: { gte: historySince } },
       orderBy: [{ resolvedAt: "desc" }, { date: "desc" }],
       take: 300,
     }),
@@ -99,14 +102,23 @@ export const getAlertsPanel = cache(async (clientId: string): Promise<AlertsPane
     }),
     db.aiInsight.findFirst({ where: { clientId, module: "ADS" }, orderBy: { createdAt: "desc" }, select: { createdAt: true, model: true } }),
     listPics(clientId),
+    db.adAccount.groupBy({ by: ["platform"], where: { clientId } }).then((g) => g.length),
   ]);
 
-  const campaignIds = [...new Set([...rows, ...doneRows].map((r) => r.campaignId).filter(Boolean))];
+  const campaignIds = [
+    ...new Set([...rows, ...doneRows].map((r) => r.campaignId).filter((id) => id && !accountAlertPlatform(id))),
+  ];
   const [campaigns, names] = await Promise.all([
     campaignIds.length ? db.adCampaign.findMany({ where: { id: { in: campaignIds } }, select: { id: true, name: true } }) : [],
     userNames([...rows.map((r) => r.assigneeId), ...doneRows.map((r) => r.resolvedById)]),
   ]);
   const campaignNames = new Map(campaigns.map((c) => [c.id, c.name]));
+  // Account-level alerts read "Akun" (null); with several channels they name the channel.
+  const nameOf = (campaignId: string): string | null => {
+    const acct = accountAlertPlatform(campaignId);
+    if (acct) return platformCount > 1 ? `${aa.alerts.account} ${CHANNEL_LABEL[acct]}` : null;
+    return campaignNames.get(campaignId) ?? null;
+  };
 
   const grouped = new Map<string, AlertItem>();
   for (const r of rows) {
@@ -127,7 +139,7 @@ export const getAlertsPanel = cache(async (clientId: string): Promise<AlertsPane
       rule: r.rule,
       severity: r.severity,
       campaignId: r.campaignId,
-      campaignName: r.campaignId ? (campaignNames.get(r.campaignId) ?? null) : null,
+      campaignName: nameOf(r.campaignId),
       date: toISODate(r.date),
       days: 1,
       message: r.message,
@@ -155,7 +167,7 @@ export const getAlertsPanel = cache(async (clientId: string): Promise<AlertsPane
       id: r.id,
       rule: r.rule,
       severity: r.severity,
-      campaignName: r.campaignId ? (campaignNames.get(r.campaignId) ?? null) : null,
+      campaignName: nameOf(r.campaignId),
       date: toISODate(r.date),
       days: 1,
       status: r.status === "DISMISSED" ? "DISMISSED" : "RESOLVED",

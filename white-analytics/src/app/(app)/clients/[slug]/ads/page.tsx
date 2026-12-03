@@ -17,7 +17,10 @@ import { TopAds } from "@/features/ads/components/top-ads";
 import { AdsDrillSheet } from "@/features/ads/components/ads-drill";
 import { DrillBreadcrumb } from "@/features/erp/shared/drill";
 import { PERIOD_KEYS, pickQuery, withQuery } from "@/lib/drill-query";
-import { getAdsDashboard } from "@/features/ads/queries";
+import { getAdAccounts, getAdsDashboard } from "@/features/ads/queries";
+import { ChannelTabs } from "@/features/ads/components/channel-tabs";
+import { ChannelCompareCard } from "@/features/ads/components/channel-compare";
+import { CHANNEL_LABEL, channelMetricLabels, channelParam, parseChannel, type AdPlatform } from "@/features/ads/channels";
 import { AlertsPanel } from "@/features/ads-automation/components/alerts-panel";
 import { getAlertsPanel, getAuditSummary } from "@/features/ads-automation/queries";
 import { aa } from "@/features/ads-automation/strings";
@@ -48,19 +51,38 @@ async function AdsPageInner(props: PageProps<"/clients/[slug]/ads">) {
   const { range, previous, compare } = getRange(sp);
   const campaignParam = Array.isArray(sp.campaign) ? sp.campaign[0] : sp.campaign;
   const base = `/clients/${slug}`;
-  const keep = pickQuery(sp, [...PERIOD_KEYS, "campaign"]);
+  const keep = pickQuery(sp, [...PERIOD_KEYS, "campaign", "channel"]);
+  // ?channel= only counts when the client has an account on that channel
+  const requested = parseChannel(sp.channel);
+  const accounts = await getAdAccounts(client.id);
+  const channel = requested && accounts.some((a) => a.platform === requested) ? requested : null;
+  // switching channel drops the campaign filter (campaigns belong to one channel)
+  const channelHref = (c: AdPlatform | null) =>
+    withQuery(`${base}/ads`, pickQuery(sp, [...PERIOD_KEYS]), { channel: c ? channelParam(c) : null });
   const section = (hash: string, extra: Record<string, string | null> = {}) => withQuery(`${base}/ads`, keep, extra, hash);
   const breakdownHref = section("breakdown", { sort: null });
   const cheapestHref = section("breakdown", { sort: "cpr" });
   const sort = sp.sort === "cpr" ? "cpr" : "spend";
 
   const [data, alerts, audit] = await Promise.all([
-    getAdsDashboard(client.id, range, previous, campaignParam),
-    getAlertsPanel(client.id),
+    getAdsDashboard(client.id, range, previous, campaignParam, channel),
+    getAlertsPanel(client.id, channel),
     getAuditSummary(client.id),
   ]);
   const { kpis, deltas } = data;
   const activeCampaign = data.campaignOptions.find((c) => c.id === campaignParam);
+  const labels = channelMetricLabels(data.channel, { gmvMax: data.gmvMax });
+  const multiChannel = data.channels.length > 1;
+  const showDemographics = data.channel == null || data.channel === "META";
+  const noReach = kpis.reach === 0 && kpis.impressions > 0;
+  const title = data.channel ? `${CHANNEL_LABEL[data.channel]} Ads` : multiChannel ? s.titleAll : t.ads.title;
+  const subtitle = data.channel
+    ? s.subtitleByChannel[data.channel]
+    : multiChannel
+      ? s.subtitleAll
+      : data.channels[0]
+        ? s.subtitleByChannel[data.channels[0].platform]
+        : t.ads.subtitle;
 
   const d = (x: { pct: number | null; abs: number; direction: "up" | "down" | "flat" }) =>
     compare && !data.isDemo ? x : null;
@@ -69,8 +91,8 @@ async function AdsPageInner(props: PageProps<"/clients/[slug]/ads">) {
     <>
       <PageHeader
         eyebrow={t.nav.ads}
-        title={t.ads.title}
-        description={`${t.ads.subtitle} · ${formatDateRange(range.from, range.to)}`}
+        title={title}
+        description={`${subtitle} · ${formatDateRange(range.from, range.to)}`}
         actions={
           <>
             <Button asChild size="sm" variant="outline">
@@ -90,7 +112,10 @@ async function AdsPageInner(props: PageProps<"/clients/[slug]/ads">) {
       />
 
       {data.isDemo && data.account ? (
-        <DemoBanner message={t.ads.demoBanner} settingsHref={`${base}/settings`} />
+        <DemoBanner
+          message={data.channel === "META" || (!data.channel && !multiChannel) ? t.ads.demoBanner : s.demoBannerAll}
+          settingsHref={`${base}/settings`}
+        />
       ) : null}
 
       {!data.account ? (
@@ -110,11 +135,18 @@ async function AdsPageInner(props: PageProps<"/clients/[slug]/ads">) {
           {activeCampaign ? (
             <DrillBreadcrumb
               items={[
-                { label: s.allCampaignsCrumb, href: withQuery(`${base}/ads`, pickQuery(sp)) },
+                { label: s.allCampaignsCrumb, href: withQuery(`${base}/ads`, pickQuery(sp, [...PERIOD_KEYS, "channel"])) },
                 { label: activeCampaign.name },
               ]}
             />
           ) : null}
+          <ChannelTabs
+            channels={data.channels.map((c) => c.platform)}
+            current={data.channel}
+            hrefFor={channelHref}
+            settingsHref={`${base}/settings`}
+            canManage={canManage}
+          />
           <AlertsPanel slug={slug} canManage={canManage} data={alerts} />
           {/* Baris filter (satu baris, di bawah header, di atas KPI) */}
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -136,7 +168,7 @@ async function AdsPageInner(props: PageProps<"/clients/[slug]/ads">) {
               href={breakdownHref}
             />
             <KpiTile
-              label={t.ads.results}
+              label={labels.results}
               value={formatNumber(kpis.results)}
               delta={d(deltas.results)}
               spark={data.resultsSpark}
@@ -149,7 +181,7 @@ async function AdsPageInner(props: PageProps<"/clients/[slug]/ads">) {
               href={breakdownHref}
             />
             <KpiTile
-              label={t.ads.cpr}
+              label={labels.cpr}
               value={kpis.results > 0 ? formatCurrency(kpis.cpr, client.currency) : "–"}
               delta={kpis.results > 0 ? d(deltas.cpr) : null}
               lowerIsBetter
@@ -175,8 +207,8 @@ async function AdsPageInner(props: PageProps<"/clients/[slug]/ads">) {
               },
               {
                 label: t.ads.reach,
-                value: formatCompact(kpis.reach),
-                delta: d(deltas.reach),
+                value: noReach ? "–" : formatCompact(kpis.reach),
+                delta: noReach ? null : d(deltas.reach),
                 hint: s.reachHint,
                 href: breakdownHref,
               },
@@ -199,16 +231,26 @@ async function AdsPageInner(props: PageProps<"/clients/[slug]/ads">) {
               },
               {
                 label: t.ads.frequency,
-                value: formatNumber(kpis.frequency, 1),
-                delta: d(deltas.frequency),
+                value: noReach ? "–" : formatNumber(kpis.frequency, 1),
+                delta: noReach ? null : d(deltas.frequency),
                 lowerIsBetter: true,
                 hint: s.frequencyHint,
                 href: breakdownHref,
               },
+              ...(data.value != null
+                ? [
+                    {
+                      label: labels.value,
+                      value: formatCurrency(data.value, client.currency, { compact: true }),
+                      hint: labels.value === "GMV" ? s.gmvHint : s.valueHint,
+                      href: breakdownHref,
+                    },
+                  ]
+                : []),
               ...(kpis.roas != null
                 ? [
                     {
-                      label: t.ads.roas,
+                      label: labels.roas,
                       value: `${formatNumber(kpis.roas, 2)}×`,
                       delta: deltas.roas ? d(deltas.roas) : null,
                       hint: s.roasHint,
@@ -219,21 +261,34 @@ async function AdsPageInner(props: PageProps<"/clients/[slug]/ads">) {
             ]}
           />
 
+          {data.comparison ? (
+            <Section title={s.compareTitle} description={s.compareDesc}>
+              <ChannelCompareCard
+                rows={data.comparison.rows}
+                total={data.comparison.total}
+                currency={client.currency}
+                hrefFor={(c) => channelHref(c)}
+              />
+            </Section>
+          ) : null}
+
           {/* Dua small multiples terpisah — bukan dual axis */}
           <div className="grid gap-(--gap) lg:grid-cols-2">
             <SpendDailyCard daily={data.daily} currency={client.currency} compare={compare} />
             <ResultsDailyCard daily={data.daily} />
           </div>
 
-          <div className="grid gap-(--gap) lg:grid-cols-2">
+          <div className={showDemographics ? "grid gap-(--gap) lg:grid-cols-2" : "grid gap-(--gap)"}>
             <CampaignShareCard items={data.campaignShare} currency={client.currency} />
-            <DemographicsCard
-              byAge={data.demographics.byAge}
-              byGender={data.demographics.byGender}
-              matrix={data.demographics.matrix}
-              currency={client.currency}
-              hasData={data.demographics.hasData}
-            />
+            {showDemographics ? (
+              <DemographicsCard
+                byAge={data.demographics.byAge}
+                byGender={data.demographics.byGender}
+                matrix={data.demographics.matrix}
+                currency={client.currency}
+                hasData={data.demographics.hasData}
+              />
+            ) : null}
           </div>
 
           <div id="breakdown" className="scroll-mt-24">

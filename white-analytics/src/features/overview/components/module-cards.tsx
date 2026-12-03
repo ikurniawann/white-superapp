@@ -25,6 +25,8 @@ import type { Delta } from "@/lib/metrics";
 import type { DataQuality, OverviewAds, OverviewSeo, OverviewSocial } from "@/features/overview/queries";
 import { PlatformIcon } from "@/features/social/components/platform-icon";
 import { withParam } from "@/lib/drill-query";
+import { CHANNEL_LABEL, channelParam, parseChannel } from "@/features/ads/channels";
+import { s as adsStrings } from "@/features/ads/strings";
 
 /** Module page href with extra params (and an optional hash), keeping the period query. */
 function moduleHref(href: string, params: Record<string, string>, hash?: string): string {
@@ -364,23 +366,53 @@ export function AdsModuleCard({
       ) : !data.hasData ? (
         <NoDataEmpty href={href} />
       ) : (
-        <TimeSeriesChart
-          data={data.daily}
-          series={[
-            {
-              key: "spend",
-              label: t.ads.spend,
-              type: "bar",
-              color: "var(--chart-2)",
-              format: (v) => formatCurrency(v, currency, { compact: true }),
-            },
-          ]}
-          height={168}
-          yFormat={(v) => formatCompact(v)}
-          {...drill}
-        />
+        <>
+          <TimeSeriesChart
+            data={data.daily}
+            series={[
+              {
+                key: "spend",
+                label: t.ads.spend,
+                type: "bar",
+                color: "var(--chart-2)",
+                format: (v) => formatCurrency(v, currency, { compact: true }),
+              },
+            ]}
+            height={168}
+            yFormat={(v) => formatCompact(v)}
+            {...drill}
+          />
+          <ChannelShareLine rows={data.byPlatform} href={href} />
+        </>
       )}
     </ModulePanel>
+  );
+}
+
+/** Spend share per ads channel, each linking to that channel's tab. Hidden with one channel. */
+function ChannelShareLine({ rows, href }: { rows: OverviewAds["byPlatform"]; href: string }) {
+  const shown = rows.filter((r) => r.spend > 0);
+  if (shown.length < 2) return null;
+  return (
+    <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-label={adsStrings.channelShareLabel}>
+      {shown.map((r) => {
+        const platform = parseChannel(r.platform);
+        const label = platform ? CHANNEL_LABEL[platform] : r.platform;
+        return (
+          <li key={r.platform}>
+            {platform ? (
+              <Link href={moduleHref(href, { channel: channelParam(platform) })} className="hover:text-foreground">
+                {label} <span className="tabular text-foreground">{formatPercent(r.share, 0)}</span>
+              </Link>
+            ) : (
+              <>
+                {label} <span className="tabular text-foreground">{formatPercent(r.share, 0)}</span>
+              </>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

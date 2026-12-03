@@ -1,6 +1,6 @@
 "use server";
 
-import { withClientMode } from "@/lib/client-mode";
+import { inDemoMode, withClientMode } from "@/lib/client-mode";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -94,18 +94,22 @@ async function syncAdsInner(clientId: string): Promise<ActionResult<{ lastSynced
   const client = await requireClientManage(parsedId.data);
   if (!client) return fail(t.errors.UNAUTHORIZED, "UNAUTHORIZED");
 
-  const accounts = await db.adAccount.findMany({ where: { clientId: client.id }, select: { id: true, connectionId: true } });
+  const accounts = await db.adAccount.findMany({
+    where: { clientId: client.id },
+    select: { id: true, connectionId: true, platform: true },
+  });
   if (accounts.length === 0) return fail(s.syncNoAccount, "VALIDATION");
 
   const now = new Date();
-  // Real Marketing API pull when at least one account has a Meta connection.
-  if (accounts.some((a) => a.connectionId)) {
+  // Real API pull when an account has a connection. Google/TikTok/Shopee accounts of a
+  // demo client (or on a simulated connection) get mock data written by the same path.
+  if (accounts.some((a) => a.connectionId || (a.platform !== "META" && inDemoMode()))) {
     const r = await syncAdsForClient(client.id, { days: 90 });
     revalidatePath(`/clients/${client.slug}/ads`);
     revalidatePath(`/clients/${client.slug}`);
     const failed = r.results.find((x) => x.error);
-    if (r.real === 0 && failed) return fail(failed.error!);
-    if (r.real > 0) return ok({ lastSyncedAt: now.toISOString() });
+    if (r.real === 0 && r.mock === 0 && failed) return fail(failed.error!);
+    if (r.real > 0 || r.mock > 0) return ok({ lastSyncedAt: now.toISOString() });
     // connection rows exist but credentials are not configured → fall through to demo touch
   }
   try {

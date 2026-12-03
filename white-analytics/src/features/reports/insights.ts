@@ -94,7 +94,16 @@ export async function buildInsightPayload(
         ctr: ads.kpis.ctr,
         cpm: ads.kpis.cpm,
         roas: ads.kpis.roas,
+        byPlatform: ads.byPlatform.map((r) => ({
+          platform: r.platform,
+          spend: r.spend,
+          results: r.results,
+          cpr: r.cpr,
+          roas: r.roas,
+          share: r.share,
+        })),
         campaigns: campaigns.slice(0, 6).map((c) => ({
+          platform: c.platform,
           name: c.name,
           objective: c.objective,
           spend: c.spend,

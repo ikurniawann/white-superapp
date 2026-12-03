@@ -11,6 +11,13 @@ import { formatCompact, formatCurrency, formatDate, formatNumber, formatPercent 
 import { t } from "@/i18n/id";
 import { rs } from "@/features/reports/strings";
 import type { ShareAdsView, ShareSeoView, ShareSocialView } from "@/features/share/queries";
+import { CHANNEL_LABEL, parseChannel } from "@/features/ads/channels";
+import { s as adsStrings } from "@/features/ads/strings";
+
+const channelName = (platform: string) => {
+  const p = parseChannel(platform);
+  return p ? CHANNEL_LABEL[p] : platform;
+};
 
 /** Read-only module sections for the public share dashboard (same primitives as the app). */
 
@@ -101,8 +108,18 @@ export function ShareSeoSection({ data }: { data: ShareSeoView }) {
 
 export function ShareAdsSection({ data }: { data: ShareAdsView }) {
   const cur = data.currency;
+  const multiChannel = data.byPlatform.filter((r) => r.spend > 0).length > 1;
   const campaignColumns: ColumnDef<ShareAdsView["campaigns"][number], unknown>[] = [
     { accessorKey: "name", header: t.ads.campaign },
+    ...(multiChannel
+      ? [
+          {
+            accessorKey: "platform",
+            header: adsStrings.compareChannel,
+            cell: ({ getValue }) => channelName(String(getValue())),
+          } satisfies ColumnDef<ShareAdsView["campaigns"][number], unknown>,
+        ]
+      : []),
     { accessorKey: "spend", header: t.ads.spend, cell: ({ getValue }) => formatCurrency(Number(getValue()), cur, { compact: true }), meta: { align: "right" } satisfies ColMeta },
     { accessorKey: "results", header: t.ads.results, cell: ({ getValue }) => formatNumber(Number(getValue())), meta: { align: "right" } satisfies ColMeta },
     {
@@ -128,6 +145,24 @@ export function ShareAdsSection({ data }: { data: ShareAdsView }) {
           yFormat={(v) => formatCompact(v)}
         />
       </ChartCard>
+      {multiChannel ? (
+        <ChartCard title={adsStrings.compareTitle} description={adsStrings.compareDesc}>
+          <HBarChart
+            items={data.byPlatform.map((r) => ({
+              label: channelName(r.platform),
+              value: r.spend,
+              secondary: [
+                `${formatPercent(r.share, 1)}`,
+                r.cpr != null ? `${t.ads.cpr} ${formatCurrency(r.cpr, cur)}` : null,
+                r.roas != null ? `${t.ads.roas} ${formatNumber(r.roas, 2)}×` : null,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            }))}
+            format={(v) => formatCurrency(v, cur, { compact: true })}
+          />
+        </ChartCard>
+      ) : null}
       <div className="grid gap-(--gap) lg:grid-cols-2">
         <ChartCard title={rs.share.campaigns} description={t.ads.spend}>
           <HBarChart

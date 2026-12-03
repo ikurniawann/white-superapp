@@ -3,7 +3,8 @@
  * detection, and on demand from "Audit sekarang").
  *
  * Per platform present in the client's AdAccounts it loads the structure, the
- * ad-level rows of the last 7 complete days and the latest demographic window,
+ * leaf rows (ad level; campaign level for Shopee and TikTok GMV Max) of the
+ * last 7 complete days and the latest demographic window,
  * runs the pure rules in `@/lib/metrics/ads-audit`, and stores one AdAudit with
  * its findings. Review state carries over from the previous audit by
  * platform + fingerprint (`mergeFindingReviews`). Notifies about CRITICAL
@@ -23,6 +24,7 @@ import {
   type AuditFinding,
 } from "@/lib/metrics/ads-audit";
 import { NON_CONVERSION_RESULT_TYPES } from "@/features/overview/queries";
+import { LEAF_INSIGHT_WHERE } from "@/features/ads/leaf";
 import { aa, auditRuleLabel } from "./strings";
 
 export type AuditTrigger = "DAILY" | "MANUAL";
@@ -38,7 +40,14 @@ export type AuditRunResult = {
 type Account = { id: string; platform: AdPlatform; currency: string; connectionId: string | null };
 type PlatformWindow = { platform: AdPlatform; accounts: Account[]; from: Date; to: Date };
 
-const EMPTY: AuditRunResult = { auditId: null, score: null, findings: 0, newCritical: 0, notified: 0, platforms: [] };
+const EMPTY: AuditRunResult = {
+  auditId: null,
+  score: null,
+  findings: 0,
+  newCritical: 0,
+  notified: 0,
+  platforms: [],
+};
 
 /**
  * Audit window per platform: the last `windowDays` ending on the latest complete
@@ -56,7 +65,7 @@ export async function resolveAuditWindows(clientId: string, now: Date): Promise<
   const out: PlatformWindow[] = [];
   for (const [platform, accs] of byPlatform) {
     const latest = await db.adDailyInsight.aggregate({
-      where: { adAccountId: { in: accs.map((a) => a.id) }, adId: { not: null } },
+      where: { adAccountId: { in: accs.map((a) => a.id) }, AND: [LEAF_INSIGHT_WHERE] },
       _max: { date: true },
     });
     const maxDate = latest._max.date;
@@ -69,7 +78,11 @@ export async function resolveAuditWindows(clientId: string, now: Date): Promise<
 }
 
 /** Load one platform's data for the window and run the rules. */
-async function auditPlatform(w: PlatformWindow, namingPattern: string | null, fallbackCurrency: string): Promise<AuditFinding[]> {
+async function auditPlatform(
+  w: PlatformWindow,
+  namingPattern: string | null,
+  fallbackCurrency: string,
+): Promise<AuditFinding[]> {
   const accountIds = w.accounts.map((a) => a.id);
   const [campaigns, adSets, ads, rows, demoRows] = await Promise.all([
     db.adCampaign.findMany({
@@ -85,7 +98,7 @@ async function auditPlatform(w: PlatformWindow, namingPattern: string | null, fa
       select: { id: true, adSetId: true, name: true, status: true },
     }),
     db.adDailyInsight.findMany({
-      where: { adAccountId: { in: accountIds }, adId: { not: null }, date: { gte: w.from, lte: w.to } },
+      where: { adAccountId: { in: accountIds }, AND: [LEAF_INSIGHT_WHERE], date: { gte: w.from, lte: w.to } },
       select: {
         date: true,
         campaignId: true,
@@ -103,7 +116,17 @@ async function auditPlatform(w: PlatformWindow, namingPattern: string | null, fa
     db.adDemographic.findMany({
       where: { adAccountId: { in: accountIds }, dateTo: { gte: w.from }, dateFrom: { lte: w.to } },
       orderBy: [{ dateTo: "desc" }, { dateFrom: "desc" }],
-      select: { adAccountId: true, campaignId: true, dateFrom: true, dateTo: true, age: true, gender: true, spend: true, impressions: true, results: true },
+      select: {
+        adAccountId: true,
+        campaignId: true,
+        dateFrom: true,
+        dateTo: true,
+        age: true,
+        gender: true,
+        spend: true,
+        impressions: true,
+        results: true,
+      },
     }),
   ]);
   if (campaigns.length === 0 && rows.length === 0) return [];
@@ -116,7 +139,14 @@ async function auditPlatform(w: PlatformWindow, namingPattern: string | null, fa
     const win = `${d.dateFrom.getTime()}|${d.dateTo.getTime()}`;
     if (!windowKey.has(scope)) windowKey.set(scope, win);
     if (windowKey.get(scope) !== win) continue;
-    demographics.push({ campaignId: d.campaignId, age: d.age, gender: d.gender, spend: d.spend, impressions: d.impressions, results: d.results });
+    demographics.push({
+      campaignId: d.campaignId,
+      age: d.age,
+      gender: d.gender,
+      spend: d.spend,
+      impressions: d.impressions,
+      results: d.results,
+    });
   }
 
   return runAudit(
@@ -128,7 +158,11 @@ async function auditPlatform(w: PlatformWindow, namingPattern: string | null, fa
       demographics,
       window: { from: toISODate(w.from), to: toISODate(w.to) },
     },
-    { currency: w.accounts[0]?.currency ?? fallbackCurrency, namingPattern, nonConversionResultTypes: NON_CONVERSION_RESULT_TYPES },
+    {
+      currency: w.accounts[0]?.currency ?? fallbackCurrency,
+      namingPattern,
+      nonConversionResultTypes: NON_CONVERSION_RESULT_TYPES,
+    },
   );
 }
 
@@ -146,7 +180,12 @@ export async function runAdAudit(
   if (windows.length === 0) return EMPTY;
 
   const job = await db.syncJob.create({
-    data: { clientId: row.id, kind: "ADS_AUDIT", status: "RUNNING", message: opts.trigger === "MANUAL" ? "manual" : null },
+    data: {
+      clientId: row.id,
+      kind: "ADS_AUDIT",
+      status: "RUNNING",
+      message: opts.trigger === "MANUAL" ? "manual" : null,
+    },
   });
   try {
     const found: (AuditFinding & { platform: AdPlatform })[] = [];
@@ -162,7 +201,15 @@ export async function runAdAudit(
       orderBy: { createdAt: "desc" },
       select: {
         findings: {
-          select: { platform: true, fingerprint: true, status: true, assigneeId: true, note: true, reviewedById: true, reviewedAt: true },
+          select: {
+            platform: true,
+            fingerprint: true,
+            status: true,
+            assigneeId: true,
+            note: true,
+            reviewedById: true,
+            reviewedAt: true,
+          },
         },
       },
     });
@@ -209,7 +256,9 @@ export async function runAdAudit(
     });
 
     // Notify about CRITICAL findings that are new or came back after "selesai".
-    const fresh = merged.filter((f) => f.severity === "CRITICAL" && (f.isNew || f.reopened) && f.status !== "DISMISSED");
+    const fresh = merged.filter(
+      (f) => f.severity === "CRITICAL" && (f.isNew || f.reopened) && f.status !== "DISMISSED",
+    );
     let notified = 0;
     if (fresh.length > 0) {
       const sample = fresh
@@ -228,12 +277,26 @@ export async function runAdAudit(
     const critical = merged.filter((f) => f.severity === "CRITICAL").length;
     await db.syncJob.update({
       where: { id: job.id },
-      data: { status: "SUCCESS", finishedAt: new Date(), message: `skor ${score} · ${merged.length} temuan, ${critical} kritis` },
+      data: {
+        status: "SUCCESS",
+        finishedAt: new Date(),
+        message: `skor ${score} · ${merged.length} temuan, ${critical} kritis`,
+      },
     });
-    return { auditId: audit.id, score, findings: merged.length, newCritical: fresh.length, notified, platforms };
+    return {
+      auditId: audit.id,
+      score,
+      findings: merged.length,
+      newCritical: fresh.length,
+      notified,
+      platforms,
+    };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    await db.syncJob.update({ where: { id: job.id }, data: { status: "FAILED", finishedAt: new Date(), error: message.slice(0, 900) } });
+    await db.syncJob.update({
+      where: { id: job.id },
+      data: { status: "FAILED", finishedAt: new Date(), error: message.slice(0, 900) },
+    });
     throw e;
   }
 }
@@ -241,7 +304,10 @@ export async function runAdAudit(
 /** Recompute stored scores after a review changed which findings are dismissed. */
 export async function refreshAuditScores(auditIds: string[]): Promise<void> {
   for (const id of new Set(auditIds)) {
-    const findings = await db.adAuditFinding.findMany({ where: { auditId: id, status: { not: "DISMISSED" } }, select: { severity: true } });
+    const findings = await db.adAuditFinding.findMany({
+      where: { auditId: id, status: { not: "DISMISSED" } },
+      select: { severity: true },
+    });
     await db.adAudit.update({ where: { id }, data: { score: auditScore(findings) } });
   }
 }
